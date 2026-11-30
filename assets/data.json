@@ -3235,7 +3235,7 @@
       },
       {
         "type": "dialogue",
-        "value": "[L: After this happened, I had no other way to get home.|#4F545C|#FDF6E3]"
+        "value": "[L: After this happened, I was left with no way to get home.|#4F545C|#FDF6E3]"
       },
       {
         "type": "image",
@@ -3259,7 +3259,7 @@
       },
       {
         "type": "dialogue",
-        "value": "[L: The only thing I could do was release the game in this unfinished state and hope that someone would play it and help me go back home.|#4F545C|#FDF6E3]"
+        "value": "[L: My only choice was to release the unfinished game in hopes that people would play it and help me escape.|#4F545C|#FDF6E3]"
       }
     ],
     "76": [
