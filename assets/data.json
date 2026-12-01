@@ -4087,6 +4087,68 @@
         "type": "video",
         "value": "assets/media/item_1795802970545_519_-_Defecxs_Enter.mp4"
       }
+    ],
+    "95": [
+      {
+        "type": "image",
+        "value": "assets/media/item_1796088482044_520.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Oh thank god he's alive. Defecxs has woken up after being knocked out by a shadowed figure. After being punched in the jaw he immediately passed out and fell off the tower he spawned in on. He appears mostly unharmed despite this.\n\nSomebody is trying to get his attention."
+      },
+      {
+        "type": "dialogue",
+        "value": "[???: You, young man. Wake up.|#884B2B]\n\n[???: You have been sleeping for quite long enough.|#884B2B]\n\n[DEFECXS: ugh...|#7A9946]\n\n[???: I have an elegant solution for this. |#884B2B]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796089044004_521.gif"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: hey! dont fucking touch me with your stick, asshole|#7A9946]\n\n[???: It's not a stick, it's a staff you ingrate!|#884B2B]\n\n[DEFECXS: same fucking thing|#7A9946]\n\n[???: Hmm...|#884B2B]\n\n[???: Let us get you on your feet, it is high time you were up.|#884B2B]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796089118098_522.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[???: I suppose some explanations and introductions are due.|#884B2B]\n\n[???: Let’s start with you. What is your name?|#884B2B]\n\n[DEFECXS: its defecxs, you shithead|#7A9946]\n\n[???: Do you kiss your mother with that mouth?|#884B2B]\n\n[DEFECXS: i dont have parents, i was made in a lab|#7A9946]\n\n[???: I see...|#884B2B]\n\n[???: Well! On to my introduction.|#884B2B]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796089161212_523.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "The person speaking to Defecxs is a humanoid amphibian creature holding a staff and wearing wizard themed attire."
+      },
+      {
+        "type": "dialogue",
+        "value": "[LITO: My name is Lito Polywog Caerulea.|#884B2B]\n\n[LITO: Descending from the esteemed Caerulea line, born of my father Dryas Caerulea and his father Ranno Caerulea and his father White Caerulea.|#884B2B]\n\n[DEFECXS: and his father?|#7A9946]\n\n[LITO: Gorpo Fredrick.|#884B2B]\n\n[LITO: Anyway, we are in dire need of your assistance, for there is a great evil that must be sealed away!|#884B2B]\n\n[DEFECXS: look frog, i dont have time for your damn quest|#7A9946]\n\n[DEFECXS: just tell me where i can find the new powers and abilities the advertisement mentioned|#7A9946]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796089236958_524.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[LITO: New powers and abilities, hmm?|#884B2B]\n\n[LITO: Well, you can find upgrades in dungeons scattered about this land.|#884B2B]\n\n[DEFECXS: and what do these dungeons look like?|#7A9946]\n\n[LITO: I suppose I would describe them as sort of geometrical and blocky-|#884B2B]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796089270388_525.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: alright, ill be on my way then|#7A9946]\n\n[LITO: Wait!|#884B2B]\n\n[LITO: You mustn't abandon your quest, defecxs!|#884B2B]"
+      },
+      {
+        "type": "dialogue",
+        "value": "Defecxs has left Lito, the frog mage, in the middle of their conversation, presumably off to find the dungeons and in turn the abilities and powers he is seeking."
+      }
     ]
   }
 }
