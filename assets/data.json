@@ -4149,6 +4149,80 @@
         "type": "dialogue",
         "value": "Defecxs has left Lito, the frog mage, in the middle of their conversation, presumably off to find the dungeons and in turn the abilities and powers he is seeking."
       }
+    ],
+    "96": [
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594559335_526.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Defecxs has been flying around the World of Vales for a few minutes. He's come to a stop near a door to an underground structure."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594572989_527.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "The door is blocky and imbedded in a mound. If anything around here is a dungeon, surely it's this."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594584083_528.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "...he's just standing in the doorway. I already flew inside, you can come in now buddy."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594598475_529.gif"
+      },
+      {
+        "type": "dialogue",
+        "value": "Defecxs has entered into a- okay well he's already done now. It's an obstacle course suspended over a pit, but due to his ability to fly, it doesn't pose him any challenge."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594612110_530.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Even with the ability to fly, that doesn't change how dark it gets after the course. Defecxs doesn't have a flashlight or torch on him, so I'm curious how he intends to get through this one."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594633956_531.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Ahh, clever. Defecxs holds out an energy ball, but doesn't fire it, which acts as a makeshift torch."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594646667_532.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "He's come across a very realistic looking pistol, specifically a Glock 17, inside a stasis chamber, the same kind used in the advertisement he saw earlier."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594658692_533.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Defecxs has taken the weapon from the chamber, yet seems to be suddenly preoccupied. He's likely noticed something nearby using those heightened senses of his."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796594672887_534.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Defecxs readies himself for whatever it is that lurks in the darkness. He's not letting himself get ambushed again."
+      }
     ]
   }
 }
