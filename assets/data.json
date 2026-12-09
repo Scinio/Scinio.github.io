@@ -4223,6 +4223,68 @@
         "type": "dialogue",
         "value": "Defecxs readies himself for whatever it is that lurks in the darkness. He's not letting himself get ambushed again."
       }
+    ],
+    "97": [
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791394891_535.gif"
+      },
+      {
+        "type": "dialogue",
+        "value": "[???: hello defecxs|#082D08]\n\n[???: welcome to my dungeon|#082D08]\n\n[???: allow me to introduce myself|#082D08]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791432032_536.gif"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEXPHILES: my name is dexphiles|#082D08]\n\n[DEXPHILES: it seems you already met my fist about 45 minutes ago|#082D08]\n\n[DEXPHILES: i expected better from you|#082D08]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791463436_537.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: well you caught me the fuck off guard|#7A9946]\n\n[DEFECXS: its not gonna go the same way this time!|#7A9946]\n\n[DEXPHILES: i seriously doubt that|#082D08]\n\n[DEXPHILES: as your evil variant i cannot allow you to leave the world of vales|#082D08]\n\n[DEXPHILES: the way to leave will not grant you an exit until i have been dealt with|#082D08]\n\n[DEFECXS: is that a fact?|#7A9946]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791522485_538.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: lets see if you feel the same way after i shatter all your bones|#7A9946]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791544875_539.gif"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791555369_540.png"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791562247_541.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEXPHILES: find me again|#082D08]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791580901_542.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEXPHILES: if you can gather the courage to|#082D08]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1796791597421_543.png"
+      }
     ]
   }
 }
