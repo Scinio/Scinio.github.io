@@ -4331,6 +4331,64 @@
         "type": "dialogue",
         "value": "[DEFECXS: ugh|#7A9946]\n\n[DEFECXS: i think i might need that frogs help after all|#7A9946]"
       }
+    ],
+    "99": [
+      {
+        "type": "image",
+        "value": "assets/media/item_1797791825996_549.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: hey frog, i need your help|#7A9946]\n\n[DEFECXS: huh?|#7A9946]\n\n[DEFECXS: what the hell is going on?|#7A9946]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797791985676_550.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: who in the fuck are you?|#7A9946]\n\n[LUCAS: I'm surprised you don't already know.|#4F545C|#FDF6E3]\n\n[LUCAS: I'm Lucas.|#4F545C|#FDF6E3]\n\n[LUCAS: I created CTIZN.|#4F545C|#FDF6E3]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797792053491_551.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: i guess the advertisement did say that i could meet the creator in game|#7A9946]\n\n[LUCAS: So what do you think?|#4F545C|#FDF6E3]\n\n[LUCAS: He's pretty cool, isn't he?|#4F545C|#FDF6E3]\n\n[DEFECXS: actually i think hes wasting my fucking time because im here for a reason|#7A9946]\n\n[DEFECXS: maybe he should go back to his little hidey hole and add a patch to the game to make it not completely ass|#7A9946]\n\n[LUCAS: Maybe you should consider being a bit less harsh.|#4F545C|#FDF6E3]\n\n[LUCAS: Considering I'm the most powerful player in CTIZN.|#4F545C|#FDF6E3]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797792104857_552.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: most powerful player, huh?|#7A9946]\n\n[DEFECXS: if you dont get your green ass out of here i might have to take you out and loot you for your upgrades|#7A9946]\n\n[LUCAS: I think I'll stay put.|#4F545C|#FDF6E3]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797792205695_553.png"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797792219252_554.png"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797792230332_555.gif"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797792259943_556.gif"
+      },
+      {
+        "type": "dialogue",
+        "value": "[LUCAS: Don't fuck with me.|#4F545C|#FDF6E3]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797792283939_557.gif"
+      }
     ]
   }
 }
