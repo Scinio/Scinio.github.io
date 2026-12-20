@@ -4285,6 +4285,52 @@
         "type": "image",
         "value": "assets/media/item_1796791597421_543.png"
       }
+    ],
+    "98": [
+      {
+        "type": "image",
+        "value": "assets/media/item_1797737515941_544.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Even without being caught off guard, he still couldn't handle the foe, who has introduced himself as Dexphiles. Dexphiles is the game's villainous replication of Defecxs, who is currently stronger than Defecxs. He's gonna need all the help he can get, if he lets himself get any."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797737534427_545.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Thankfully, Dexphiles seems to have fled the premesis. It's up to Defecxs what he does now."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797737552387_546.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Looks like he's flying off. Likely to get some more upgrades so he can give Dexphiles some payback."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797737566006_547.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Another dungeon, and another upgrade. Ideally without another Dexphiles encounter."
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1797737581053_548.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "Now that's some good firepower."
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: ugh|#7A9946]\n\n[DEFECXS: i think i might need that frogs help after all|#7A9946]"
+      }
     ]
   }
 }
