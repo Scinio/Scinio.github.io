@@ -52,7 +52,6 @@
             </select>
             <label for="border">Border</label>
             <select id="border">
-                <option value="default">Default</option>
                 <option value="none">None</option>
             </select>
             <label for="font">Font</label>
@@ -87,11 +86,11 @@
             };
         }
 
-        // The border themes added in the admin panel go between Default and None
+        // The border themes added in the admin panel go after None. Until the reader picks one, the site's default is selected.
         siteData.then(({ borders = [] }) => {
             const select = document.getElementById('border');
-            select.options[0].after(...borders.map(border => new Option(border.name, border.id)));
-            showSaved(select);
+            select.append(...borders.map(border => new Option(border.name, border.id)));
+            select.value = shownBorder?.id ?? 'none';
         });
     </script>
 </body>
