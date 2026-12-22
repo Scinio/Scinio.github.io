@@ -4403,6 +4403,18 @@
           "right": "assets/borders/border_1797971703862_1797971704929_1_theme_rsidnt.png"
         }
       ]
+    },
+    {
+      "id": "border_1797974789280",
+      "name": "RED RSIDNT Theme",
+      "layers": [
+        {
+          "type": "loop",
+          "speed": "medium",
+          "left": "assets/borders/border_1797974789280_1797974789727_0_theme_redrsidnt.png",
+          "right": "assets/borders/border_1797974789280_1797974790098_1_theme_redrsidnt.png"
+        }
+      ]
     }
   ],
   "activeBorder": "border_1797971703862"
