@@ -1,293 +1,644 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>ADVENTURE ADMIN</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin</title>
+    <link rel="icon" type="image/png" href="../assets/media/icon.png">
     <style>
-        body { background: #121212; color: white; font-family: sans-serif; text-align: center; padding: 20px; }
-        .hidden { display: none; }
-        .box { background: #1e1e1e; padding: 25px; border-radius: 8px; max-width: 650px; margin: 20px auto; border: 1px solid #333; }
-        input, button, textarea, select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 5px; border: 1px solid #3d3d3d; box-sizing: border-box; }
-        textarea { height: 150px; background: #2a2a2a; color: white; border: 1px solid #444; font-family: monospace; }
-        button { background: #007bff; color: white; font-weight: bold; cursor: pointer; border: none; }
-        button:hover { background: #0056b3; }
-        .page-card { background: #2a2a2a; padding: 15px; border-radius: 6px; margin-bottom: 10px; text-align: left; border-left: 5px solid #007bff; display: flex; justify-content: space-between; align-items: center; }
-        .type-tag { font-size: 0.7rem; background: #444; padding: 2px 6px; border-radius: 3px; text-transform: uppercase; margin-left: 10px; color: #007bff; font-weight: bold; }
-        .swap-zone { display: flex; gap: 10px; background: #252525; padding: 15px; border-radius: 8px; justify-content: center; align-items: center; margin-bottom: 20px; }
-        .swap-zone input { width: 70px; margin: 0; background: #121212; color: white; border: 1px solid #444; }
-        #status { font-weight: bold; margin: 15px 0; color: #ffca28; }
-        .delete-btn { width: auto; background: #dc3545; padding: 5px 15px; }
-        .page-delete-btn { background: #8b0000; margin-top: 5px; font-size: 0.8rem; }
-        .page-delete-btn:hover { background: #ff0000; }
+        :root {
+            color-scheme: dark;
+            --bg: #121212;
+            --surface: #1b1b1b;
+            --raised: #262626;
+            --code: #0e0e1a;
+            --border: #383838;
+            --border-strong: #6a6a6a;
+            --text: #e8e8e8;
+            --muted: #a0a0a0;
+            --danger: #ff8080;
+            --radius: 6px;
+            --control: 48px;
+        }
+
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; }
+
+        button, input, textarea { font: inherit; color: inherit; }
+        button {
+            height: var(--control); padding: 0 22px; cursor: pointer; white-space: nowrap;
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        }
+        button:hover { background: var(--raised); border-color: var(--border-strong); }
+        button:disabled { opacity: 0.35; cursor: default; }
+        button.primary { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+        button.primary:hover { background: #fff; }
+        button.danger { color: var(--danger); }
+        button.small { height: 32px; padding: 0 12px; font-size: 14px; }
+        :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+        [inert] { opacity: 0.5; }
+
+        /* Log in */
+        #login { max-width: 380px; margin: 20vh auto 0; padding: 0 20px; display: grid; gap: 12px; }
+        #login input {
+            width: 100%; height: var(--control); padding: 0 14px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        }
+        #login p { margin: 0; min-height: 1.5em; color: var(--danger); }
+
+        /* Top bar */
+        header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); padding: 16px 20px; }
+        .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+        .pager {
+            display: flex; height: var(--control); overflow: hidden;
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        }
+        .pager > * { height: 100%; border: 0; border-radius: 0; border-right: 1px solid var(--border); }
+        .pager > :last-child { border-right: 0; }
+        .pager :focus-visible { outline-offset: -2px; }
+        #page-label { min-width: 116px; padding: 0 18px; display: grid; place-items: center; font-size: 18px; font-weight: 600; }
+        .pager button { width: var(--control); padding: 0; display: grid; place-items: center; }
+        .pager input { width: 96px; padding: 0 12px; background: transparent; text-align: center; }
+        .actions, .adders { display: flex; gap: 8px; }
+        .adders { justify-content: center; margin-top: 16px; }
+        #status { margin: 12px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+        #status.error { color: var(--danger); }
+
+        /* Elements */
+        main { max-width: 800px; margin: 0 auto; padding: 24px 20px 120px; }
+        #empty { text-align: center; color: var(--muted); margin: 48px 0; }
+        .card {
+            display: flex; margin-bottom: 16px; overflow: hidden;
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        }
+        .card.dragging { border-color: var(--text); opacity: 0.75; }
+        .card.file-over { border-color: var(--text); background: var(--raised); }
+        .handle {
+            flex: none; width: 36px; height: auto; padding: 0; cursor: grab; touch-action: none;
+            display: grid; place-items: center; color: var(--muted);
+            background: var(--raised); border: 0; border-right: 1px solid var(--border); border-radius: 0;
+        }
+        .handle:hover { color: var(--text); background: #303030; }
+        .handle:focus-visible { outline-offset: -3px; }
+        body.reordering, body.reordering * { cursor: grabbing !important; user-select: none; }
+        .card-body { flex: 1; min-width: 0; padding: 12px 16px 16px; }
+        .card-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+        .card-head span { flex: 1; font-size: 14px; color: var(--muted); }
+
+        /* The hidden copy of the text sets the height, so the field grows as you type */
+        .grow { display: grid; }
+        .grow::after { content: attr(data-value) " "; visibility: hidden; }
+        .grow > textarea { resize: none; overflow: hidden; margin: 0; }
+        .grow > textarea, .grow::after {
+            grid-area: 1 / 1; min-width: 0; width: 100%; min-height: 130px; padding: 14px;
+            font: inherit; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere;
+            background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius);
+        }
+        .grow.code { font-family: Consolas, Monaco, monospace; font-size: 15px; }
+        .grow.code > textarea { background: var(--code); border-color: #30304a; }
+
+        .drop { width: 100%; height: 180px; color: var(--muted); background: var(--bg); border: 1px dashed var(--border-strong); white-space: normal; }
+        .media { display: block; max-width: 100%; max-height: 360px; margin: 0 auto; border-radius: 3px; }
+        .note { margin: 0; padding: 24px 0; text-align: center; color: var(--muted); overflow-wrap: anywhere; }
+
+        /* Dialogs */
+        dialog { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+        dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+        #ask { width: min(440px, calc(100vw - 40px)); padding: 24px; }
+        #ask p { margin: 0 0 24px; }
+        #ask form { display: flex; justify-content: flex-end; gap: 8px; }
+        #preview { width: 100vw; height: 100dvh; max-width: none; max-height: none; padding: 0; border: 0; border-radius: 0; }
+        html:has(#preview[open]) { overflow: hidden; }
+        #preview[open] { display: flex; flex-direction: column; }
+        #preview div { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+        #preview iframe { flex: 1; width: 100%; border: 0; background: var(--bg); }
+
+        @media (max-width: 640px) {
+            header { padding: 12px; }
+            button { padding: 0 12px; }
+            .pager, .actions { width: 100%; }
+            .actions button, .adders button { flex: 1; padding: 0 4px; }
+            #page-label, .pager input { flex: 1; min-width: 0; padding: 0 8px; }
+            .adders { margin-top: 12px; gap: 6px; font-size: 14px; }
+            main { padding: 16px 12px 80px; }
+        }
     </style>
 </head>
 <body>
 
-    <div class="box" id="login-zone">
-        <h2>GitHub Token Access</h2>
-        <input type="password" id="token-input" placeholder="Token">
-        <button onclick="checkLogin()">Access Workbench</button>
+    <form id="login">
+        <label for="token">GitHub token</label>
+        <input type="password" id="token" autocomplete="off" required autofocus>
+        <button class="primary" id="login-button">Log in</button>
+        <p id="login-error" role="alert"></p>
+    </form>
+
+    <div id="editor" hidden>
+        <header>
+            <div class="bar">
+                <div class="pager" data-lock>
+                    <div id="page-label" aria-live="polite"></div>
+                    <button type="button" id="prev" aria-label="Previous page">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg>
+                    </button>
+                    <button type="button" id="next" aria-label="Next page">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg>
+                    </button>
+                    <input id="goto" inputmode="numeric" autocomplete="off" placeholder="Go to" aria-label="Go to page, 0 to 999">
+                </div>
+                <div class="actions" data-lock>
+                    <button type="button" id="preview-button">Preview</button>
+                    <button type="button" id="remove-button" class="danger">Remove</button>
+                    <button type="button" id="save-button" class="primary">Save</button>
+                </div>
+            </div>
+            <div class="adders" data-lock>
+                <button type="button" data-add="image">Image</button>
+                <button type="button" data-add="text">Text box</button>
+                <button type="button" data-add="dialogue">Code block</button>
+                <button type="button" data-add="video">Video</button>
+            </div>
+            <p id="status" role="status"></p>
+        </header>
+        <main data-lock>
+            <p id="empty">This page is blank.</p>
+            <div id="cards"></div>
+        </main>
     </div>
 
-    <div id="upload-zone" class="hidden">
-        <div class="box">
-            <h2>Select Page to Edit</h2>
-            <select id="page-selector" onchange="switchPage()"></select>
-            
-            <div class="swap-zone" style="background: #1a1a1a; border: 1px dashed #444; margin-top: 10px;">
-                <span>Swap Page</span>
-                <input type="number" id="page-swap-a" placeholder="1">
-                <span>with</span>
-                <input type="number" id="page-swap-b" placeholder="2">
-                <button onclick="executePageSwap()" style="width:auto; margin:0; background: #6f42c1;">Swap</button>
-            </div>
+    <dialog id="ask">
+        <p id="ask-text"></p>
+        <form method="dialog">
+            <button value="">Cancel</button>
+            <button value="yes" id="ask-yes"></button>
+        </form>
+    </dialog>
 
-            <div style="display: flex; gap: 10px;">
-                <button onclick="addNewPage()" style="background:#6c757d;">+ Create New Page</button>
-                <button onclick="deleteFullPage()" class="page-delete-btn">🗑️ Delete Current Page</button>
-            </div>
-        </div>
-
-        <div class="box">
-            <h2 id="editing-title">Editing Page 1</h2>
-            <select id="content-type">
-                <option value="image">Image</option>
-                <option value="text">Text Block</option>
-                <option value="dialogue">Dialogue Box (Code Block)</option>
-                <option value="video">Video (MP4)</option>
-            </select>
-            
-            <div id="file-input-wrapper">
-                <input type="file" id="file-input" accept="image/*,video/mp4">
-            </div>
-
-            <textarea id="text-input" class="hidden" placeholder="Format: [Name|#HEX]: Message&#10;&#10;Example:&#10;[L|#FFFDD0]: Hello.&#10;[isabelfruit|#D2042D]: Hi."></textarea>
-            
-            <button onclick="handleAdd()">Add to Current Page</button>
-            <div id="status"></div>
-        </div>
-
-        <div class="box">
-            <h2>Element Order (Inside Current Page)</h2>
-            <div class="swap-zone">
-                <span>Swap Index</span>
-                <input type="number" id="swap-a" placeholder="1">
-                <span>with</span>
-                <input type="number" id="swap-b" placeholder="2">
-                <button onclick="executeSwap()" style="width:auto; margin:0;">Go</button>
-            </div>
-
-            <div id="page-list"></div>
-            <hr style="border: 0; border-top: 1px solid #333; margin: 20px 0;">
-            <button id="save-btn" style="background:#28a745; font-size: 1.2rem;" onclick="saveData()">🚀 SAVE ALL PAGES TO LIVE SITE</button>
-        </div>
-    </div>
+    <dialog id="preview" aria-label="Preview">
+        <div><span id="preview-label"></span><button type="button" id="preview-close">Close</button></div>
+        <iframe id="preview-frame" title="Page preview"></iframe>
+    </dialog>
 
     <script>
         const REPO = "Scinio/Scinio.github.io";
-        let GITHUB_TOKEN = "";
-        let allPages = { "1": [] }; 
-        let activePage = "1";
-        let dataFileSha = "";
-        let dataLoaded = false; // Saving is blocked until the live data has loaded
+        const BRANCH = "main";
+        const DATA_PATH = "assets/data.json";
+        const MEDIA_DIR = "assets/media/";
+        const MAX_PAGE = 999;
+        const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MiB, the per-file limit on Cloudflare Pages
+        const NAMES = { image: "Image", text: "Text box", dialogue: "Code block", video: "Video" };
 
-        document.getElementById('content-type').onchange = (e) => {
-            const isTextType = (e.target.value === 'text' || e.target.value === 'dialogue');
-            document.getElementById('file-input-wrapper').classList.toggle('hidden', isTextType);
-            document.getElementById('text-input').classList.toggle('hidden', !isTextType);
-        };
+        const $ = id => document.getElementById(id);
 
-        async function checkLogin() {
-            GITHUB_TOKEN = document.getElementById('token-input').value.trim();
-            if (!GITHUB_TOKEN) return alert("Please enter a token.");
-            document.getElementById('login-zone').classList.add('hidden');
-            document.getElementById('upload-zone').classList.remove('hidden');
-            await loadData();
+        let token = "";
+        let live = {};           // Pages as they are on GitHub
+        const drafts = {};       // Pages opened here: { blocks, base }. base is the live version the draft started from
+        const localUrls = {};    // Path -> local copy, for files the live site may not be serving yet
+        let page = 1;
+        let busy = false;
+
+        function el(tag, props = {}, ...children) {
+            const node = Object.assign(document.createElement(tag), props);
+            node.append(...children);
+            return node;
         }
 
-        async function loadData() {
-            const headers = { 'Authorization': `token ${GITHUB_TOKEN}` };
-            dataLoaded = false;
-            try {
-                // Look up the current version of data.json, then read exactly that version.
-                // The blobs endpoint also works once data.json grows past 1 MB.
-                const listRes = await fetch(`https://api.github.com/repos/${REPO}/contents/assets?t=${Date.now()}`, { headers });
-                if (!listRes.ok) throw new Error(`GitHub returned ${listRes.status}`);
-                const entry = (await listRes.json()).find(f => f.name === 'data.json');
-                if (!entry) throw new Error("assets/data.json was not found");
+        /* ---------- GitHub ---------- */
 
-                const blobRes = await fetch(`https://api.github.com/repos/${REPO}/git/blobs/${entry.sha}`, { headers });
-                if (!blobRes.ok) throw new Error(`GitHub returned ${blobRes.status}`);
-                const blob = await blobRes.json();
-                const decoded = JSON.parse(decodeURIComponent(escape(atob(blob.content))));
-                if (!decoded.pages || Object.keys(decoded.pages).length === 0) throw new Error("data.json contains no pages");
+        async function api(path, body, method = body ? "POST" : "GET") {
+            const res = await fetch(`https://api.github.com/repos/${REPO}/${path}`, {
+                method,
+                cache: "no-store",
+                headers: { Authorization: `token ${token}` },
+                body: body && JSON.stringify(body)
+            });
+            if (!res.ok) {
+                const detail = await res.json().catch(() => ({}));
+                throw Object.assign(new Error(detail.message || `GitHub returned ${res.status}`), { status: res.status });
+            }
+            return res.json();
+        }
 
-                allPages = decoded.pages;
-                dataFileSha = entry.sha;
-                dataLoaded = true;
-                updateSelector();
-                render();
-            } catch (err) {
-                // Return to the login box so an empty editor can never be saved over the live site
-                document.getElementById('upload-zone').classList.add('hidden');
-                document.getElementById('login-zone').classList.remove('hidden');
-                alert("Could not load the comic, so editing is disabled. Check your token/connection and try again.\n\n" + err.message);
+        // Reads data.json from the newest commit. Blobs also work once the file is over 1 MB.
+        async function fetchLive() {
+            const head = (await api(`git/ref/heads/${BRANCH}`)).object.sha;
+            const files = await api(`contents/assets?ref=${head}`);
+            const entry = files.find(f => f.path === DATA_PATH);
+            if (!entry) throw new Error(`${DATA_PATH} was not found`);
+            const blob = await api(`git/blobs/${entry.sha}`);
+            const bytes = Uint8Array.from(atob(blob.content.replace(/\s/g, "")), c => c.charCodeAt(0));
+            const data = JSON.parse(new TextDecoder().decode(bytes));
+            if (!data.pages || typeof data.pages !== "object") throw new Error(`${DATA_PATH} has no pages`);
+            return { head, data, mediaSha: files.find(f => f.name === "media")?.sha };
+        }
+
+        function toBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(",")[1]);
+                reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function uploadFiles(blocks) {
+            const waiting = blocks.filter(b => b.file);
+            const uploads = [];
+            for (const [i, block] of waiting.entries()) {
+                setStatus(`Uploading file ${i + 1} of ${waiting.length}`);
+                const { sha } = await api("git/blobs", { content: await toBase64(block.file), encoding: "base64" });
+                const name = block.file.name.replace(/[^\w.-]+/g, "_");
+                uploads.push({ block, sha, path: `${MEDIA_DIR}item_${Date.now()}_${i}_${name}` });
+            }
+            return uploads;
+        }
+
+        // Finds the files a removed page used that no remaining page needs
+        async function unusedFiles(oldBlocks, pages, mediaSha) {
+            const used = new Set(Object.values(pages).flat().map(b => b.value));
+            const paths = oldBlocks.filter(b => isMedia(b) && b.value.startsWith(MEDIA_DIR) && !used.has(b.value)).map(b => b.value);
+            if (!paths.length || !mediaSha) return [];
+            // GitHub rejects the whole commit if asked to delete a file that does not exist
+            const existing = new Set((await api(`git/trees/${mediaSha}`)).tree.map(f => MEDIA_DIR + f.path));
+            return [...new Set(paths)].filter(p => existing.has(p));
+        }
+
+        // Writes one page, its files, and data.json as a single commit. Empty blocks removes the page.
+        // Every other page is taken from the newest live version, so it is never overwritten.
+        async function publish(number, blocks, base) {
+            let uploads = null;
+            for (let attempt = 1; ; attempt++) {
+                const { head, data, mediaSha } = await fetchLive();
+                const current = data.pages[number] || [];
+                if (serialize(current) !== base) {
+                    const ok = await ask(`Page ${number} was changed somewhere else after you opened it. Replace that version with yours?`, "Replace");
+                    if (!ok) return false;
+                    base = serialize(current);
+                }
+
+                uploads ??= await uploadFiles(blocks);
+                setStatus(blocks.length ? "Saving" : "Removing");
+                const tree = uploads.map(u => ({ path: u.path, mode: "100644", type: "blob", sha: u.sha }));
+
+                if (blocks.length) {
+                    data.pages[number] = blocks.map(b => ({
+                        type: b.type,
+                        value: uploads.find(u => u.block === b)?.path ?? b.value
+                    }));
+                } else {
+                    delete data.pages[number];
+                    for (const path of await unusedFiles(current, data.pages, mediaSha)) {
+                        tree.push({ path, mode: "100644", type: "blob", sha: null });
+                    }
+                }
+                tree.push({ path: DATA_PATH, mode: "100644", type: "blob", content: JSON.stringify(data, null, 2) });
+
+                const parent = await api(`git/commits/${head}`);
+                const newTree = await api("git/trees", { base_tree: parent.tree.sha, tree });
+                const commit = await api("git/commits", {
+                    message: `${blocks.length ? "Save" : "Remove"} page ${number}`,
+                    tree: newTree.sha,
+                    parents: [head]
+                });
+                try {
+                    await api(`git/refs/heads/${BRANCH}`, { sha: commit.sha }, "PATCH");
+                } catch (err) {
+                    // Another commit landed first: start again from the newest version
+                    if ((err.status === 422 || err.status === 409) && attempt < 3) continue;
+                    throw err;
+                }
+
+                for (const u of uploads) {
+                    localUrls[u.path] = u.block.url;
+                    Object.assign(u.block, { value: u.path, file: null, url: null });
+                }
+                live = data.pages;
+                return true;
             }
         }
 
-        function updateSelector() {
-            const selector = document.getElementById('page-selector');
-            selector.innerHTML = "";
-            const keys = Object.keys(allPages).sort((a,b) => a-b);
-            keys.forEach(num => {
-                const opt = document.createElement('option');
-                opt.value = num;
-                opt.innerText = "Page " + num;
-                selector.appendChild(opt);
+        /* ---------- Pages and drafts ---------- */
+
+        const isMedia = b => b.type === "image" || b.type === "video";
+        const isFilled = b => Boolean(b.file || b.value.trim());
+        const filled = blocks => blocks.filter(isFilled);
+        const serialize = blocks => JSON.stringify(blocks.map(b => [b.type, b.file ? b.url : b.value]));
+        const isDirty = draft => serialize(filled(draft.blocks)) !== draft.base;
+        const draft = () => drafts[page];
+
+        function openDraft(number) {
+            const blocks = live[number] || [];
+            drafts[number] ??= { blocks: blocks.map(b => ({ ...b })), base: serialize(blocks) };
+        }
+
+        function goTo(number) {
+            // Unsaved pages stay in memory. Unchanged ones are read again next time.
+            if (drafts[page] && !isDirty(drafts[page])) delete drafts[page];
+            page = Math.min(MAX_PAGE, Math.max(0, number));
+            openDraft(page);
+            render();
+            window.scrollTo(0, 0);
+        }
+
+        function setStatus(text, isError = false) {
+            $("status").textContent = text;
+            $("status").classList.toggle("error", isError);
+        }
+
+        function showState() {
+            if (isDirty(draft())) setStatus("Unsaved changes");
+            else setStatus(live[page]?.length ? "Saved" : "Not uploaded");
+        }
+
+        function setBusy(value) {
+            busy = value;
+            document.querySelectorAll("[data-lock]").forEach(node => { node.inert = value; });
+        }
+
+        function ask(text, confirmLabel, danger = false) {
+            const dialog = $("ask");
+            $("ask-text").textContent = text;
+            $("ask-yes").textContent = confirmLabel;
+            $("ask-yes").className = danger ? "danger" : "primary";
+            dialog.returnValue = "";
+            dialog.showModal();
+            return new Promise(resolve => {
+                dialog.addEventListener("close", () => resolve(dialog.returnValue === "yes"), { once: true });
             });
-            selector.value = activePage;
-            document.getElementById('editing-title').innerText = `Editing Page ${activePage}`;
         }
 
-        function switchPage() {
-            activePage = document.getElementById('page-selector').value;
-            document.getElementById('editing-title').innerText = `Editing Page ${activePage}`;
-            render();
-        }
-
-        function addNewPage() {
-            const keys = Object.keys(allPages).map(Number);
-            const nextNum = (keys.length > 0 ? Math.max(...keys) + 1 : 1).toString();
-            allPages[nextNum] = [];
-            activePage = nextNum;
-            updateSelector();
-            render();
-        }
-
-        function deleteFullPage() {
-            if (Object.keys(allPages).length <= 1) return alert("Cannot delete the only page.");
-            if (!confirm(`Delete Page ${activePage}? All following pages will shift down.`)) return;
-            delete allPages[activePage];
-            const oldKeys = Object.keys(allPages).sort((a,b) => a-b);
-            const newPages = {};
-            oldKeys.forEach((key, i) => { newPages[(i + 1).toString()] = allPages[key]; });
-            allPages = newPages;
-            activePage = "1";
-            updateSelector();
-            render();
-        }
-
-        function executePageSwap() {
-            const a = document.getElementById('page-swap-a').value;
-            const b = document.getElementById('page-swap-b').value;
-            if (allPages[a] && allPages[b]) {
-                const temp = allPages[a];
-                allPages[a] = allPages[b];
-                allPages[b] = temp;
-                updateSelector();
-                render();
-                alert(`Swapped Page ${a} and ${b}`);
-            } else { alert("Invalid page numbers."); }
-        }
+        /* ---------- Elements ---------- */
 
         function render() {
-            const container = document.getElementById('page-list');
-            container.innerHTML = "";
-            const blocks = allPages[activePage] || [];
-            if (blocks.length === 0) container.innerHTML = "<p style='color:#666'>No content on this page yet.</p>";
-            blocks.forEach((b, i) => {
-                const div = document.createElement('div');
-                div.className = "page-card";
-                const label = (b.type === 'text' || b.type === 'dialogue') ? b.value.substring(0, 30) + "..." : b.value.split('/').pop();
-                div.innerHTML = `<div><strong>#${i+1}</strong> <span class="type-tag">${b.type}</span><br><small>${label}</small></div><button class="delete-btn" onclick="remove(${i})">Delete</button>`;
-                container.appendChild(div);
+            $("page-label").textContent = `Page ${page}`;
+            $("prev").disabled = page === 0;
+            $("next").disabled = page === MAX_PAGE;
+            $("cards").replaceChildren(...draft().blocks.map(createCard));
+            $("empty").hidden = draft().blocks.length > 0;
+            showState();
+        }
+
+        function createCard(block) {
+            const name = NAMES[block.type];
+            const handle = el("button", { type: "button", className: "handle", title: "Drag to reorder" });
+            handle.setAttribute("aria-label", `Move ${name.toLowerCase()}. Drag, or use the up and down arrow keys.`);
+            handle.innerHTML = '<svg width="14" height="26" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="13" r="2"/><circle cx="11" cy="13" r="2"/><circle cx="3" cy="23" r="2"/><circle cx="11" cy="23" r="2"/></svg>';
+
+            const head = el("div", { className: "card-head" }, el("span", { textContent: name }));
+            const content = el("div");
+            const card = el("section", { className: "card" }, handle, el("div", { className: "card-body" }, head, content));
+            card.block = block;
+
+            if (isMedia(block)) setUpMedia(card, head, content);
+            else content.append(createTextField(block, name));
+
+            const remove = el("button", { type: "button", className: "small", textContent: "Delete" });
+            remove.onclick = async () => {
+                if (isFilled(block) && !await ask(`Delete this ${name.toLowerCase()}?`, "Delete", true)) return;
+                draft().blocks.splice(draft().blocks.indexOf(block), 1);
+                card.remove();
+                $("empty").hidden = draft().blocks.length > 0;
+                showState();
+            };
+            head.append(remove);
+
+            handle.onpointerdown = event => startReorder(event, card);
+            handle.onkeydown = event => {
+                const up = event.key === "ArrowUp";
+                if (!up && event.key !== "ArrowDown") return;
+                event.preventDefault();
+                const other = up ? card.previousElementSibling : card.nextElementSibling;
+                if (!other) return;
+                // Move the neighbour rather than this card, so the handle keeps focus
+                up ? card.after(other) : card.before(other);
+                card.scrollIntoView({ block: "nearest" });
+                saveOrder();
+            };
+            return card;
+        }
+
+        function createTextField(block, name) {
+            const field = el("textarea", {
+                value: block.value,
+                placeholder: "Colored text: [Name|#D2042D]"
             });
+            field.setAttribute("aria-label", name);
+            const wrap = el("div", { className: block.type === "dialogue" ? "grow code" : "grow" }, field);
+            wrap.dataset.value = block.value;
+            field.oninput = () => {
+                block.value = wrap.dataset.value = field.value;
+                showState();
+            };
+            return wrap;
         }
 
-        function executeSwap() {
-            const a = parseInt(document.getElementById('swap-a').value) - 1;
-            const b = parseInt(document.getElementById('swap-b').value) - 1;
-            const blocks = allPages[activePage];
-            if (blocks && blocks[a] !== undefined && blocks[b] !== undefined) {
-                [blocks[a], blocks[b]] = [blocks[b], blocks[a]];
-                render();
-            } else { alert("Invalid element index."); }
-        }
+        function setUpMedia(card, head, content) {
+            const { block } = card;
+            const word = block.type;
+            const input = el("input", { type: "file", accept: `${word}/*`, hidden: true });
+            const replace = el("button", { type: "button", className: "small", textContent: "Replace" });
+            head.append(replace, input);
 
-        function remove(i) {
-            if(confirm("Delete this item?")) { allPages[activePage].splice(i, 1); render(); }
-        }
-
-        async function handleAdd() {
-            const type = document.getElementById('content-type').value;
-            const status = document.getElementById('status');
-            if (type === 'text' || type === 'dialogue') {
-                const val = document.getElementById('text-input').value;
-                if(!val) return;
-                allPages[activePage].push({ type: type, value: val });
-                render();
-                document.getElementById('text-input').value = "";
-            } else {
-                const file = document.getElementById('file-input').files[0];
-                if (!file) return;
-                status.innerText = "⏳ Uploading...";
-                const reader = new FileReader();
-                reader.onerror = () => { status.innerText = "❌ Upload failed: could not read the file."; };
-                reader.onload = async () => {
-                    try {
-                        const content = reader.result.split(',')[1];
-                        const path = `assets/media/item_${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
-                        const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
-                            method: 'PUT',
-                            headers: { 'Authorization': `token ${GITHUB_TOKEN}` },
-                            body: JSON.stringify({ message: "Upload", content: content })
-                        });
-                        if (!res.ok) {
-                            const err = await res.json().catch(() => ({}));
-                            throw new Error(err.message || `GitHub returned ${res.status}`);
-                        }
-                        allPages[activePage].push({ type: type, value: path });
-                        render();
-                        status.innerText = "✅ Uploaded!";
-                    } catch (e) { status.innerText = "❌ Upload failed: " + e.message; }
+            function draw() {
+                replace.hidden = !isFilled(block);
+                if (!isFilled(block)) {
+                    const drop = el("button", {
+                        type: "button", className: "drop",
+                        textContent: `Drop ${word === "image" ? "an image" : "a video"} here, or click to browse`
+                    });
+                    drop.onclick = () => input.click();
+                    content.replaceChildren(drop);
+                    return;
+                }
+                const media = el(word === "image" ? "img" : "video", { className: "media", draggable: false });
+                if (word === "video") media.controls = true;
+                else media.alt = "";
+                media.onerror = () => {
+                    const fileName = block.file ? block.file.name : block.value.split("/").pop();
+                    content.replaceChildren(el("p", { className: "note", textContent: `Cannot show ${fileName}` }));
                 };
-                reader.readAsDataURL(file);
+                media.src = block.url || localUrls[block.value] || `../${block.value}`;
+                content.replaceChildren(media);
+            }
+
+            function accept(file) {
+                if (!file) return;
+                if (!file.type.startsWith(`${word}/`)) return setStatus(`${file.name} is not ${word === "image" ? "an image" : "a video"}`, true);
+                if (!file.size) return setStatus(`${file.name} is empty`, true);
+                if (file.size > MAX_UPLOAD_BYTES) {
+                    const size = Math.ceil(file.size / 1024 / 1024 * 10) / 10; // Round up so it never reads as 25
+                    return setStatus(`${file.name} is ${size} MiB. The limit is 25 MiB.`, true);
+                }
+                if (block.url) URL.revokeObjectURL(block.url);
+                Object.assign(block, { file, url: URL.createObjectURL(file) });
+                draw();
+                showState();
+            }
+
+            replace.onclick = () => input.click();
+            input.onchange = () => { accept(input.files[0]); input.value = ""; };
+            card.ondragover = () => card.classList.add("file-over");
+            card.ondragleave = event => { if (!card.contains(event.relatedTarget)) card.classList.remove("file-over"); };
+            card.ondrop = event => {
+                card.classList.remove("file-over");
+                accept(event.dataTransfer.files[0]);
+            };
+            draw();
+        }
+
+        function saveOrder() {
+            draft().blocks = [...$("cards").children].map(card => card.block);
+            showState();
+        }
+
+        function startReorder(event, card) {
+            if (event.button !== 0 || busy) return;
+            let y = event.clientY;
+            let frame;
+            const events = new AbortController();
+            const options = { signal: events.signal };
+            card.classList.add("dragging");
+            document.body.classList.add("reordering");
+
+            const step = () => {
+                // Scroll when the pointer is near the top or bottom of the visible area
+                const top = document.querySelector("header").getBoundingClientRect().bottom + 40;
+                const bottom = window.innerHeight - 60;
+                if (y < top) window.scrollBy(0, Math.max(-24, (y - top) / 4));
+                if (y > bottom) window.scrollBy(0, Math.min(24, (y - bottom) / 4));
+
+                const middle = node => { const r = node.getBoundingClientRect(); return r.top + r.height / 2; };
+                let other;
+                while ((other = card.previousElementSibling) && y < middle(other)) card.after(other);
+                while ((other = card.nextElementSibling) && y > middle(other)) card.before(other);
+                frame = requestAnimationFrame(step);
+            };
+            const stop = () => {
+                cancelAnimationFrame(frame);
+                events.abort();
+                card.classList.remove("dragging");
+                document.body.classList.remove("reordering");
+                saveOrder();
+            };
+            window.addEventListener("pointermove", e => { y = e.clientY; }, options);
+            window.addEventListener("pointerup", stop, options);
+            window.addEventListener("pointercancel", stop, options);
+            window.addEventListener("blur", stop, options);
+            frame = requestAnimationFrame(step);
+        }
+
+        /* ---------- Save, remove, preview ---------- */
+
+        async function commitPage(blocks, doneText) {
+            setBusy(true);
+            setStatus("Checking the live version");
+            try {
+                if (!await publish(page, blocks, draft().base)) return showState();
+                delete drafts[page];
+                openDraft(page);
+                render();
+                setStatus(doneText);
+            } catch (err) {
+                setStatus(`${blocks.length ? "Not saved" : "Not removed"}: ${err.message}`, true);
+            } finally {
+                setBusy(false);
             }
         }
 
-        async function saveData() {
-            if (!dataLoaded) return alert("The comic has not loaded, so nothing was saved.");
-            const status = document.getElementById('status');
-            const saveBtn = document.getElementById('save-btn');
-            saveBtn.disabled = true;
-            status.innerText = "💾 Saving to GitHub...";
-            try {
-                // Send the version we loaded. GitHub rejects the save (409) if the file has changed since.
-                const jsonString = JSON.stringify({ pages: allPages }, null, 2);
-                const base64Content = btoa(unescape(encodeURIComponent(jsonString)));
-                const res = await fetch(`https://api.github.com/repos/${REPO}/contents/assets/data.json`, {
-                    method: 'PUT',
-                    headers: { 'Authorization': `token ${GITHUB_TOKEN}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: "Update Data", content: base64Content, sha: dataFileSha })
-                });
-
-                if (res.ok) {
-                    const d = await res.json();
-                    dataFileSha = d.content.sha;
-                    alert("🎉 SITE UPDATED! All changes are live.");
-                    status.innerText = "";
-                } else if (res.status === 409) {
-                    status.innerText = "❌ Not saved: the live comic changed since you loaded it.";
-                    alert("NOT SAVED. The live comic changed after you opened this page, and saving would overwrite those changes.\n\nCopy any new text you want to keep, then reload this page and redo your edits.");
-                } else {
-                    const err = await res.json();
-                    status.innerText = "❌ Save failed.";
-                    alert("Save failed: " + err.message);
-                }
-            } catch (e) {
-                status.innerText = "❌ Save failed.";
-                alert("Error: " + e.message);
-            } finally { saveBtn.disabled = false; }
+        async function savePage() {
+            const blocks = filled(draft().blocks);
+            if (!isDirty(draft())) return setStatus("No changes to save");
+            if (!blocks.length) return removePage();
+            await commitPage(blocks, `Page ${page} saved. The live site will update shortly.`);
         }
+
+        async function removePage() {
+            const isLive = Boolean(live[page]?.length);
+            if (!isLive && !draft().blocks.length) return setStatus("This page is already blank");
+            const text = isLive
+                ? `Remove page ${page}? This clears it and takes it off the live site, along with its images and videos.`
+                : `Clear page ${page}? It has not been uploaded, so its contents will be lost.`;
+            if (!await ask(text, "Remove", true)) return;
+            if (isLive) return commitPage([], `Page ${page} removed. The live site will update shortly.`);
+            delete drafts[page];
+            openDraft(page);
+            render();
+        }
+
+        // The preview is the real reader page, given this page's unsaved contents
+        function openPreview() {
+            const pages = { ...live, [page]: filled(draft().blocks) };
+            for (const number in pages) {
+                pages[number] = pages[number].map(b => ({ type: b.type, value: b.url || localUrls[b.value] || b.value }));
+            }
+            const frame = $("preview-frame");
+            $("preview-label").textContent = `Preview of page ${page}`;
+            frame.onload = () => frame.contentWindow.showPreview?.(pages, page);
+            frame.src = "../?preview=1";
+            $("preview").showModal();
+        }
+
+        /* ---------- Controls ---------- */
+
+        $("login").onsubmit = async event => {
+            event.preventDefault();
+            token = $("token").value.trim();
+            if (!token) return;
+            $("login-button").disabled = true;
+            $("login-error").textContent = "";
+            try {
+                live = (await fetchLive()).data.pages;
+                $("token").value = "";
+                $("login").hidden = true;
+                $("editor").hidden = false;
+                goTo(1);
+            } catch (err) {
+                // The editor stays closed, so an empty page can never be saved over the live site
+                token = "";
+                $("login-error").textContent = `Could not log in: ${err.message}`;
+            } finally {
+                $("login-button").disabled = false;
+            }
+        };
+
+        $("prev").onclick = () => goTo(page - 1);
+        $("next").onclick = () => goTo(page + 1);
+        $("goto").onkeydown = event => {
+            if (event.key !== "Enter") return;
+            const number = parseInt(event.target.value, 10);
+            event.target.value = "";
+            if (!Number.isNaN(number)) goTo(number);
+        };
+
+        document.querySelectorAll("[data-add]").forEach(button => {
+            button.onclick = () => {
+                const block = { type: button.dataset.add, value: "" };
+                draft().blocks.push(block);
+                const card = createCard(block);
+                $("cards").append(card);
+                $("empty").hidden = true;
+                card.scrollIntoView({ block: "center" });
+                card.querySelector("textarea, .drop").focus({ preventScroll: true });
+                showState();
+            };
+        });
+
+        $("preview-button").onclick = openPreview;
+        $("remove-button").onclick = removePage;
+        $("save-button").onclick = savePage;
+        $("preview-close").onclick = () => $("preview").close();
+        $("preview").onclose = () => {
+            $("preview-frame").onload = null;
+            $("preview-frame").src = "about:blank";
+        };
+
+        // A file dropped outside an element must not make the browser leave the editor
+        window.addEventListener("dragover", event => event.preventDefault());
+        window.addEventListener("drop", event => event.preventDefault());
+        window.addEventListener("beforeunload", event => {
+            if (busy || Object.values(drafts).some(isDirty)) event.preventDefault();
+        });
     </script>
 </body>
 </html>

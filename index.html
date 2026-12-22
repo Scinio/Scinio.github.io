@@ -176,7 +176,9 @@
     <footer id="nav-footer"></footer>
 
     <script>
-        let totalPagesCount = 1;
+        const urlParams = new URLSearchParams(window.location.search);
+        const isPreview = urlParams.has('preview') && window.parent !== window;
+        let pages = {};
 
         function applyTheme() {
             const mode = document.getElementById('mode-select').value;
@@ -213,80 +215,110 @@
             applyTheme();
         }
 
-        function jumpToPage(event) {
-            if (event.key === "Enter") {
-                let page = parseInt(event.target.value);
-                if (isNaN(page)) return;
-                if (page < 1) page = 1;
-                if (page > totalPagesCount) page = totalPagesCount;
-                window.location.search = `?p=${page}`;
+        // Blank pages are not stored, so the last page is the highest one with content.
+        // Anything missing before it is a blank page that readers can still open.
+        function pageRange() {
+            const numbers = Object.keys(pages).filter(n => pages[n].length > 0).map(Number);
+            const first = numbers.includes(0) ? 0 : 1;
+            return { first, last: Math.max(first, ...numbers) };
+        }
+
+        function clampPage(number) {
+            const { first, last } = pageRange();
+            return Number.isNaN(number) ? first : Math.min(last, Math.max(first, number));
+        }
+
+        function openPage(number) {
+            if (!isPreview) {
+                window.location.search = `?p=${number}`;
+                return;
             }
+            showPage(number);
+            window.scrollTo(0, 0);
+        }
+
+        function jumpToPage(event) {
+            if (event.key !== "Enter") return;
+            const number = parseInt(event.target.value, 10);
+            if (!Number.isNaN(number)) openPage(clampPage(number));
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        }
+
+        function parseColors(text) {
+            return escapeHtml(text).replace(/\[(.*?)\|(.*?)(?:\|(.*?))?\]/g, (match, name, color, highlight) => {
+                let style = `color:${color.trim()}; font-weight:bold;`;
+                if (highlight) {
+                    style += `background-color:${highlight.trim()}; padding: 0 4px; border-radius: 2px;`;
+                }
+                return `<span style="${style}">${name}</span>`;
+            });
+        }
+
+        function createBlock(block) {
+            const div = document.createElement('div');
+            div.className = "content-block";
+            if (block.type === 'image') {
+                const img = document.createElement('img');
+                img.alt = "Panel";
+                img.src = block.value;
+                div.appendChild(img);
+            } else if (block.type === 'video') {
+                const video = document.createElement('video');
+                video.controls = true;
+                video.src = block.value;
+                div.appendChild(video);
+            } else if (block.type === 'text') {
+                div.className += " text-block";
+                div.innerHTML = parseColors(block.value);
+            } else if (block.type === 'dialogue') {
+                div.className += " dialogue-box";
+                div.innerHTML = parseColors(block.value);
+            }
+            return div;
+        }
+
+        function showPage(number) {
+            const { first, last } = pageRange();
+            const link = (target, label) => `<a href="?p=${target}" data-page="${target}" class="nav-btn">${label}</a>`;
+
+            document.getElementById('main-content').replaceChildren(...(pages[number] || []).map(createBlock));
+            document.getElementById('nav-footer').innerHTML = `
+                ${number > first ? link(first, 'FIRST') + link(number - 1, 'PREV') : ''}
+                <span class="page-indicator">PG. ${number} / ${last}</span>
+                ${number < last ? link(number + 1, 'NEXT') + link(last, 'LAST') : ''}
+
+                <div class="jump-container">
+                    GOTO PAGE: <input type="number" class="jump-input" min="${first}" max="${last}" placeholder="..." onkeypress="jumpToPage(event)">
+                </div>
+            `;
+        }
+
+        // Called by the admin panel, which opens this page in a frame with ?preview=1
+        function showPreview(previewPages, number) {
+            pages = previewPages;
+            showPage(number);
         }
 
         async function loadComic() {
             loadSavedTheme();
-            const container = document.getElementById('main-content');
-            const footer = document.getElementById('nav-footer');
-            const urlParams = new URLSearchParams(window.location.search);
-            let currentPage = urlParams.get('p') || "1";
-
+            if (isPreview) {
+                document.getElementById('nav-footer').addEventListener('click', event => {
+                    const link = event.target.closest('[data-page]');
+                    if (!link) return;
+                    event.preventDefault();
+                    openPage(Number(link.dataset.page));
+                });
+                return;
+            }
             try {
                 const res = await fetch(`assets/data.json?t=${Date.now()}`);
-                const data = await res.json();
-                container.innerHTML = "";
-
-                if (!data.pages || !data.pages[currentPage]) {
-                    container.innerHTML = "<p style='text-align:center;'>[ EMPTY PAGE ]</p>";
-                    return;
-                }
-
-                const pageKeys = Object.keys(data.pages).sort((a,b) => a-b);
-                totalPagesCount = pageKeys.length;
-                const lastPage = pageKeys[pageKeys.length - 1];
-
-                data.pages[currentPage].forEach(block => {
-                    const div = document.createElement('div');
-                    div.className = "content-block";
-                    if (block.type === 'image') {
-                        div.innerHTML = `<img src="${block.value}" alt="Panel">`;
-                    } else if (block.type === 'video') {
-                        div.innerHTML = `<video controls><source src="${block.value}" type="video/mp4"></video>`;
-                    } else if (block.type === 'text') {
-                        div.className += " text-block";
-                        div.innerHTML = parseColors(block.value);
-                    } else if (block.type === 'dialogue') {
-                        div.className += " dialogue-box";
-                        div.innerHTML = parseColors(block.value);
-                    }
-                    container.appendChild(div);
-                });
-
-                function parseColors(text) {
-                    return text.replace(/\[(.*?)\|(.*?)(?:\|(.*?))?\]/g, (match, name, color, highlight) => {
-                        let style = `color:${color.trim()}; font-weight:bold;`;
-                        if (highlight) {
-                            style += `background-color:${highlight.trim()}; padding: 0 4px; border-radius: 2px;`;
-                        }
-                        return `<span style="${style}">${name}</span>`;
-                    });
-                }
-
-                const nextNum = parseInt(currentPage) + 1;
-                const prevNum = parseInt(currentPage) - 1;
-
-                footer.innerHTML = `
-                    ${currentPage !== "1" ? `<a href="?p=1" class="nav-btn">FIRST</a>` : ''}
-                    ${prevNum > 0 ? `<a href="?p=${prevNum}" class="nav-btn">PREV</a>` : ''}
-                    <span class="page-indicator">PG. ${currentPage} / ${totalPagesCount}</span>
-                    ${data.pages[nextNum.toString()] ? `<a href="?p=${nextNum}" class="nav-btn">NEXT</a>` : ''}
-                    ${currentPage !== lastPage ? `<a href="?p=${lastPage}" class="nav-btn">LAST</a>` : ''}
-                    
-                    <div class="jump-container">
-                        GOTO PAGE: <input type="number" class="jump-input" min="1" max="${totalPagesCount}" placeholder="..." onkeypress="jumpToPage(event)">
-                    </div>
-                `;
+                pages = (await res.json()).pages;
+                showPage(clampPage(parseInt(urlParams.get('p'), 10)));
             } catch (err) {
-                container.innerHTML = "<p style='text-align:center;'>[ ERROR LOADING ]</p>";
+                document.getElementById('main-content').innerHTML = "<p style='text-align:center;'>[ ERROR LOADING ]</p>";
             }
         }
         window.onload = loadComic;
