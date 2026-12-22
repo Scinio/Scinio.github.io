@@ -4391,6 +4391,19 @@
       }
     ]
   },
-  "borders": [],
+  "borders": [
+    {
+      "id": "border_1797967309624",
+      "name": "Border",
+      "layers": [
+        {
+          "type": "loop",
+          "speed": "medium",
+          "left": "assets/borders/border_1797967309624_1797967310150_0_test.png",
+          "right": "assets/borders/border_1797967309624_1797967310519_1_test.png"
+        }
+      ]
+    }
+  ],
   "activeBorder": null
 }
