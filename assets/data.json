@@ -4391,6 +4391,19 @@
       }
     ]
   },
-  "borders": [],
+  "borders": [
+    {
+      "id": "border_1797971703862",
+      "name": "RSIDNT Theme",
+      "layers": [
+        {
+          "type": "loop",
+          "speed": "medium",
+          "left": "assets/borders/border_1797971703862_1797971704505_0_theme_rsidnt.png",
+          "right": "assets/borders/border_1797971703862_1797971704929_1_theme_rsidnt.png"
+        }
+      ]
+    }
+  ],
   "activeBorder": null
 }
