@@ -4391,18 +4391,6 @@
       }
     ]
   },
-  "borders": [
-    {
-      "id": "border_1797966421783",
-      "name": "jef",
-      "layers": [
-        {
-          "type": "loop",
-          "speed": "medium",
-          "left": "assets/borders/border_1797966421783_1797966422390_0_test.png",
-          "right": "assets/borders/border_1797966421783_1797966422787_1_test.png"
-        }
-      ]
-    }
-  ]
+  "borders": [],
+  "activeBorder": null
 }
