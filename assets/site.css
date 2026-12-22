@@ -1,0 +1,139 @@
+/* THEME VARIABLES */
+:root {
+    --bg-color: #121212;
+    --text-color: #e0e0e0;
+    --block-bg: #0e0e1a;
+    --block-border: #202225;
+    --nav-btn-border: #fff;
+    --nav-btn-text: #fff;
+    --font-main: "Courier New", Courier, monospace;
+    --font-code: "Consolas", "Monaco", monospace;
+    --base-font-size: 1.2rem;
+    --dialogue-font-size: 1.1rem;
+}
+
+/* LIGHT MODE OVERRIDES */
+body.light-mode {
+    --bg-color: #ffffff;
+    --text-color: #1a1a1a;
+    --block-bg: #f0f0f5;
+    --block-border: #d1d1d1;
+    --nav-btn-border: #1a1a1a;
+    --nav-btn-text: #1a1a1a;
+}
+
+/* FONT OVERRIDES */
+body.font-serif { --font-main: "Georgia", serif; --font-code: var(--font-main); }
+body.font-sans { --font-main: "Arial", Helvetica, sans-serif; --font-code: var(--font-main); }
+
+/* SIZE OVERRIDES */
+body.size-small { --base-font-size: 0.9rem; --dialogue-font-size: 0.85rem; }
+body.size-large { --base-font-size: 1.6rem; --dialogue-font-size: 1.4rem; }
+
+body { 
+    background: var(--bg-color); 
+    color: var(--text-color); 
+    font-family: var(--font-main); 
+    margin: 0; padding: 0; 
+    display: flex; flex-direction: column; align-items: center; 
+    line-height: 1.6;
+    transition: background 0.3s, color 0.3s;
+}
+
+/* BORDER ART: fills the space either side of the 800px column, or a 16px strip on small screens */
+.border-side {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    z-index: -1;
+    width: max(16px, calc(50% - 400px));
+    overflow: hidden;
+    pointer-events: none;
+}
+#border-left { left: 0; }
+#border-right { right: 0; }
+/* Pieces line up with the edge nearest the comic, so small screens crop the outer part */
+.border-piece { position: absolute; }
+#border-left .border-piece { right: 0; }
+#border-right .border-piece { left: 0; }
+.border-piece.loop { top: 0; background-repeat: repeat-y; will-change: transform; }
+.border-piece.static { background-repeat: no-repeat; }
+
+header { width: 100%; max-width: 800px; padding: 40px 20px; text-align: center; box-sizing: border-box; }
+.logo { width: 100%; max-width: 800px; height: auto; display: block; margin: 0 auto; }
+
+.comic-container { width: 100%; max-width: 800px; padding: 0 20px; box-sizing: border-box; min-height: 50vh; }
+.content-block { width: 100%; margin-bottom: 50px; animation: fadeIn 0.8s ease-in; }
+img, video { width: 100%; height: auto; display: block; border-radius: 2px; }
+
+.text-block { 
+    text-align: left;
+    line-height: 1.8; 
+    font-size: var(--base-font-size);
+    margin: 30px 0;
+    width: 100%; 
+    word-wrap: break-word;
+    white-space: pre-wrap; 
+}
+
+.dialogue-box {
+    background: var(--block-bg); 
+    border: 1px solid var(--block-border);
+    border-radius: 4px;
+    padding: 20px;
+    margin: 25px 0;
+    width: 100%;
+    box-sizing: border-box;
+    font-family: var(--font-code);
+    color: var(--text-color);
+    white-space: pre-wrap; 
+    font-size: var(--dialogue-font-size);
+    text-align: left;
+}
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* SIDE MENU */
+.menu-button {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    background: rgba(0,0,0,0.5);
+    color: #fff;
+    border: 0;
+    border-radius: 5px;
+    backdrop-filter: blur(4px);
+    cursor: pointer;
+}
+.menu-button:hover { background: rgba(0,0,0,0.8); }
+.site-menu {
+    width: min(280px, 85vw);
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 10px;
+    box-sizing: border-box;
+    background: var(--block-bg);
+    color: var(--text-color);
+    border: 0;
+    border-right: 1px solid var(--block-border);
+}
+.site-menu::backdrop { background: rgba(0,0,0,0.6); }
+.site-menu .menu-button { position: static; background: transparent; color: inherit; margin-bottom: 10px; }
+.site-menu a { display: block; padding: 12px; color: inherit; font-size: 1.1rem; text-decoration: none; border-left: 3px solid transparent; }
+.site-menu a:hover { text-decoration: underline; }
+.site-menu a[aria-current] { border-left-color: currentColor; font-weight: bold; }
+
+/* PAGES */
+.page-title { font-size: 1.8rem; line-height: 1.3; text-align: center; margin: 0 0 30px; }
+.quiet { text-align: center; opacity: 0.7; }
+.text-link { color: inherit; font-size: 1.6rem; font-weight: bold; text-underline-offset: 6px; }
+.text-link:hover { text-decoration-thickness: 3px; }
+:focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }

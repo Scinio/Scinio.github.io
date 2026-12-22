@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forum - DEAXS ADVENTURE</title>
+    <link rel="icon" type="image/png" href="assets/media/icon.png">
+    <link rel="stylesheet" href="assets/site.css">
+    <style>
+        main { padding-bottom: 60px; overflow-wrap: anywhere; }
+        main a { color: inherit; }
+        h2 { font-size: 1.4rem; line-height: 1.3; margin: 8px 0 20px; }
+        main button, .action {
+            display: inline-block; padding: 8px 14px; font: inherit; font-size: 0.9rem; line-height: 1.4; cursor: pointer; text-decoration: none;
+            color: var(--text-color); background: var(--block-bg); border: 1px solid var(--text-color); border-radius: 4px;
+        }
+        main button:hover, .action:hover { background: var(--text-color); color: var(--bg-color); }
+        main button:disabled { opacity: 0.4; cursor: default; }
+
+        #account { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 30px; padding-bottom: 16px; border-bottom: 1px solid var(--block-border); }
+        #account > span { flex: 1 1 200px; }
+        #account > .form { width: 100%; }
+
+        .list { list-style: none; margin: 0; padding: 0; }
+        .list li { padding: 14px 16px; margin-bottom: 8px; background: var(--block-bg); border: 1px solid var(--block-border); border-radius: 4px; }
+        .list p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.8; }
+        .title { font-weight: bold; }
+        .author { font-weight: bold; }
+        .badge { margin-left: 8px; padding: 1px 6px; font-size: 0.75rem; font-weight: normal; border: 1px solid currentColor; border-radius: 3px; }
+        .crumbs, .date { font-size: 0.85rem; opacity: 0.8; }
+
+        .post { padding: 14px 16px; margin-bottom: 12px; background: var(--block-bg); border: 1px solid var(--block-border); border-radius: 4px; }
+        .post-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 10px; }
+        .post-body { white-space: pre-wrap; }
+        .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .tools:empty, .tools[hidden] { display: none; }
+        .tools button { padding: 4px 10px; font-size: 0.8rem; }
+        h2 + .tools { margin: 0 0 16px; }
+        .pager { display: flex; justify-content: center; gap: 20px; margin: 20px 0; }
+
+        .form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 20px; }
+        .form > label, .form > p, .form > textarea, .form > input { width: 100%; margin: 0; }
+        .form > input, .form > textarea {
+            box-sizing: border-box; padding: 10px 12px; font: inherit; resize: vertical;
+            color: var(--text-color); background: var(--bg-color); border: 1px solid var(--text-color); border-radius: 4px;
+        }
+        .check { display: flex; align-items: baseline; gap: 10px; }
+        .form-error { color: #ff8080; }
+        .light-mode .form-error { color: #b00020; }
+        .form-error:empty { display: none; }
+    </style>
+</head>
+<body data-page="forum">
+
+    <header>
+        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo">
+    </header>
+
+    <main class="comic-container">
+        <h1 class="page-title">Forum</h1>
+        <div id="account"></div>
+        <div id="forum"><p class="quiet">Loading</p></div>
+        <p class="quiet"><a href="forum-info.html">Rules and privacy</a></p>
+    </main>
+
+    <script src="assets/site.js"></script>
+    <!-- The integrity code makes the browser refuse this file if it is ever changed. Update both together. -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"
+        integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+    <script src="assets/forum-config.js"></script>
+    <script src="assets/forum.js"></script>
+</body>
+</html>

@@ -21,7 +21,7 @@
             --control: 48px;
         }
 
-        * { box-sizing: border-box; }
+        *, ::after { box-sizing: border-box; }
         [hidden] { display: none !important; }
         body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, "Segoe UI", Arial, sans-serif; }
 
@@ -110,20 +110,22 @@
         /* Border art themes */
         #website h2 { margin: 0 0 12px; font-size: 18px; }
         #website section + section { margin-top: 40px; }
-        #theme-list { margin: 0; padding: 0; list-style: none; }
-        #theme-list li {
+        .rows { margin: 0; padding: 0; list-style: none; }
+        .rows li {
             display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 58px; padding: 12px 16px; margin-bottom: 8px;
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-wrap: anywhere;
         }
-        #theme-list li.active { border-color: var(--text); }
-        #theme-list li > :first-child { flex: 1 1 140px; }
-        #theme-list li span + span, .hint { color: var(--muted); font-size: 14px; }
+        .rows li.active { border-color: var(--text); }
+        .rows li > :first-child { flex: 1 1 140px; min-width: 0; }
+        .rows li span + span, .hint { color: var(--muted); font-size: 14px; }
         .hint { margin: 0 0 16px; }
-        #theme-name, .option select {
+        .field, .option select {
             height: var(--control); padding: 0 14px;
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
         }
-        #theme-name { display: block; width: 100%; margin: 4px 0 16px; }
+        .field { display: block; width: 100%; margin: 4px 0 16px; }
+        .news-text { margin: 4px 0 16px; }
+        #news-post { margin-bottom: 16px; }
         .option { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
         .option select { font: inherit; color: inherit; background: var(--bg); }
         .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -227,13 +229,22 @@
         </header>
         <main data-lock>
             <section>
+                <h2>News</h2>
+                <label for="news-title">Title</label>
+                <input id="news-title" class="field" autocomplete="off" maxlength="120">
+                <label for="news-text">Text</label>
+                <div class="grow news-text"><textarea id="news-text" placeholder="Colored text: [Name|#D2042D]"></textarea></div>
+                <button type="button" id="news-post">Post news</button>
+                <ul id="news-list" class="rows"></ul>
+            </section>
+            <section>
                 <h2>Border art themes</h2>
-                <ul id="theme-list"></ul>
+                <ul id="theme-list" class="rows"></ul>
             </section>
             <section>
                 <h2>New theme</h2>
                 <label for="theme-name">Name</label>
-                <input id="theme-name" autocomplete="off" maxlength="60">
+                <input id="theme-name" class="field" autocomplete="off" maxlength="60">
                 <p class="hint">Make every image 1000 px wide: 2000 px tall for looping art, up to 1500 px tall for static art. The top item in the list is drawn in front.</p>
                 <p id="art-empty">Add looping or static art to start.</p>
                 <div id="art-cards"></div>
@@ -271,7 +282,8 @@
         const drafts = {};       // Pages opened here: { blocks, base }. base is the live version the draft started from
         const localUrls = {};    // Path -> local copy, for files the live site may not be serving yet
         const urlFiles = new Map(); // Local copy -> its file, which the preview needs
-        let borders = [];        // Border art themes as they are on GitHub
+        let news = [];           // News on the home page, newest first
+        let borders = [];      // Border art themes as they are on GitHub
         let activeBorder = null; // Id of the theme the site uses, or null for blank
         let theme = { name: "", layers: [] }; // The new theme being made
         let view = "menu";
@@ -485,6 +497,7 @@
 
         function setLive(data) {
             live = data.pages;
+            news = data.news || [];
             borders = data.borders || [];
             activeBorder = activeBorderOf(data);
         }
@@ -734,6 +747,48 @@
             render();
         }
 
+        /* ---------- News ---------- */
+
+        const isNewsStarted = () => Boolean($("news-title").value.trim() || $("news-text").value.trim());
+
+        // The copy on the parent sets the height, as in createTextField
+        function setNewsText(text) {
+            $("news-text").value = $("news-text").parentElement.dataset.value = text;
+        }
+
+        async function postNews() {
+            const title = $("news-title").value.trim();
+            const text = $("news-text").value.trim();
+            if (!title || !text) {
+                $(title ? "news-text" : "news-title").focus();
+                return setStatus("News needs a title and text", true);
+            }
+            const now = new Date();
+            const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+            const item = { id: `news_${now.getTime()}`, date, title, text };
+            await commitWebsite(async () => {
+                await commitData(data => {
+                    data.news = [item, ...(data.news || [])];
+                    return [];
+                }, `Post news: ${title}`);
+                $("news-title").value = "";
+                setNewsText("");
+            }, "News posted. The live site will update shortly.");
+        }
+
+        function createNewsRow(item) {
+            const remove = el("button", { type: "button", className: "small danger", textContent: "Remove" });
+            remove.setAttribute("aria-label", `Remove: ${item.title}`);
+            remove.onclick = async () => {
+                if (!await ask(`Remove "${item.title}" from the news?`, "Remove", true)) return;
+                commitWebsite(() => commitData(data => {
+                    data.news = (data.news || []).filter(n => n.id !== item.id);
+                    return [];
+                }, `Remove news: ${item.title}`), "News removed. The live site will update shortly.");
+            };
+            return el("li", {}, el("span", { textContent: item.title }), el("span", { textContent: item.date }), remove);
+        }
+
         /* ---------- Border art themes ---------- */
 
         const isThemeStarted = () => Boolean(theme.name.trim() || theme.layers.length);
@@ -743,6 +798,7 @@
         }
 
         function renderWebsite() {
+            $("news-list").replaceChildren(...news.map(createNewsRow));
             $("theme-list").replaceChildren(createThemeRow(null), ...borders.map(createThemeRow));
             $("theme-name").value = theme.name;
             $("art-cards").replaceChildren(...theme.layers.map(createArtCard));
@@ -762,19 +818,19 @@
             };
 
             if (isActive) row.append(el("span", { textContent: "Default" }));
-            else addButton("Set as default", () => commitTheme(() => publishDefault(border), `${name} is now the default. The live site will update shortly.`));
+            else addButton("Set as default", () => commitWebsite(() => publishDefault(border), `${name} is now the default. The live site will update shortly.`));
             if (border) {
                 addButton("Preview", () => openPreview(border, `Preview of ${name}`));
                 addButton("Remove", async () => {
                     const effect = isActive ? " It is the default, so the live site will have no border art until you pick another." : "";
                     if (!await ask(`Remove ${name} and its images?${effect}`, "Remove", true)) return;
-                    commitTheme(() => publishThemeRemoval(border), `${name} removed.${isActive ? " The live site will update shortly." : ""}`);
+                    commitWebsite(() => publishThemeRemoval(border), `${name} removed.${isActive ? " The live site will update shortly." : ""}`);
                 }, "danger");
             }
             return row;
         }
 
-        async function commitTheme(publishChange, doneText) {
+        async function commitWebsite(publishChange, doneText) {
             setBusy(true);
             setStatus("Saving");
             try {
@@ -889,7 +945,7 @@
             previewTimer = setTimeout(() => {
                 $("preview-label").textContent = "The preview could not load. Open the admin panel on the live site and try again.";
             }, 8000);
-            $("preview-frame").src = "../index.html?preview=1";
+            $("preview-frame").src = "../read.html?preview=1";
             $("preview").showModal();
         }
 
@@ -928,6 +984,8 @@
         $("open-editor").onclick = () => { showView("editor"); render(); };
         $("open-website").onclick = () => { showView("website"); renderWebsite(); };
 
+        $("news-text").oninput = event => setNewsText(event.target.value);
+        $("news-post").onclick = postNews;
         $("theme-name").oninput = event => { theme.name = event.target.value; showThemeState(); };
         $("theme-preview").onclick = previewTheme;
         $("theme-save").onclick = saveTheme;
@@ -990,7 +1048,7 @@
         window.addEventListener("dragover", event => event.preventDefault());
         window.addEventListener("drop", event => event.preventDefault());
         window.addEventListener("beforeunload", event => {
-            if (busy || isThemeStarted() || Object.values(drafts).some(isDirty)) event.preventDefault();
+            if (busy || isNewsStarted() || isThemeStarted() || Object.values(drafts).some(isDirty)) event.preventDefault();
         });
     </script>
 </body>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - DEAXS ADVENTURE</title>
+    <link rel="icon" type="image/png" href="assets/media/icon.png">
+    <link rel="stylesheet" href="assets/site.css">
+    <style>
+        .settings { display: grid; grid-template-columns: auto minmax(0, 220px); gap: 16px 24px; justify-content: center; align-items: center; }
+        .settings select {
+            height: 44px; padding: 0 12px; font: inherit; cursor: pointer;
+            color: var(--text-color); background: var(--block-bg); border: 1px solid var(--block-border); border-radius: 4px;
+        }
+        .text-block { text-align: center; }
+    </style>
+</head>
+<body data-page="settings">
+
+    <header>
+        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo">
+    </header>
+
+    <main class="comic-container">
+        <h1 class="page-title">Settings</h1>
+        <div class="settings">
+            <label for="mode">Mode</label>
+            <select id="mode">
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+            </select>
+            <label for="font">Font</label>
+            <select id="font">
+                <option value="default">Mono</option>
+                <option value="serif">Serif</option>
+                <option value="sans">Sans</option>
+            </select>
+            <label for="size">Text size</label>
+            <select id="size">
+                <option value="medium">Standard</option>
+                <option value="small">Small</option>
+                <option value="large">Large</option>
+            </select>
+        </div>
+        <p class="text-block">This is how text in the comic will look.</p>
+    </main>
+
+    <script src="assets/site.js"></script>
+    <script>
+        for (const select of document.querySelectorAll('.settings select')) {
+            const key = `reader-${select.id}`;
+            const saved = localStorage.getItem(key);
+            if (saved) select.value = saved;
+            select.onchange = () => {
+                localStorage.setItem(key, select.value);
+                applySettings();
+            };
+        }
+    </script>
+</body>
+</html>

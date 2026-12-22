@@ -5,506 +5,92 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DEAXS ADVENTURE</title>
     <link rel="icon" type="image/png" href="assets/media/icon.png">
-    
+    <script>
+        // The comic used to be on this page, so links like /?p=12 go to the reader
+        if (/[?&](p|preview)\b/.test(location.search)) location.replace('read.html' + location.search);
+    </script>
+    <link rel="stylesheet" href="assets/site.css">
     <style>
-        /* THEME VARIABLES */
-        :root {
-            --bg-color: #121212;
-            --text-color: #e0e0e0;
-            --block-bg: #0e0e1a;
-            --block-border: #202225;
-            --nav-btn-border: #fff;
-            --nav-btn-text: #fff;
-            --font-main: "Courier New", Courier, monospace;
-            --font-code: "Consolas", "Monaco", monospace;
-            --base-font-size: 1.2rem;
-            --dialogue-font-size: 1.1rem;
+        header { padding: 8px 0 20px; }
+        /* logo.png is 1890x828 with blank space above and below. This shows only the logo, rows 167 to 579. */
+        .logo { aspect-ratio: 1890 / 413; object-fit: cover; object-position: 50% 40.24%; }
+        /* Keeps the logo off the border art when the column fills the screen */
+        @media (max-width: 832px) { header { padding: 8px 16px 20px; } }
+        /* News takes the left third. Small screens stack it below the panel instead. */
+        .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: start; padding-bottom: 60px; }
+        #news-section { grid-column: 1; grid-row: 1; }
+        #intro { grid-column: 2; grid-row: 1; text-align: center; }
+        @media (max-width: 640px) {
+            .home { grid-template-columns: minmax(0, 1fr); gap: 48px; }
+            #intro { grid-column: 1; }
+            #news-section { grid-row: 2; }
         }
-
-        /* LIGHT MODE OVERRIDES */
-        body.light-mode {
-            --bg-color: #ffffff;
-            --text-color: #1a1a1a;
-            --block-bg: #f0f0f5;
-            --block-border: #d1d1d1;
-            --nav-btn-border: #1a1a1a;
-            --nav-btn-text: #1a1a1a;
-        }
-
-        /* FONT OVERRIDES */
-        body.font-serif { --font-main: "Georgia", serif; --font-code: var(--font-main); }
-        body.font-sans { --font-main: "Arial", Helvetica, sans-serif; --font-code: var(--font-main); }
-
-        /* SIZE OVERRIDES */
-        body.size-small { --base-font-size: 0.9rem; --dialogue-font-size: 0.85rem; }
-        body.size-large { --base-font-size: 1.6rem; --dialogue-font-size: 1.4rem; }
-
-        body { 
-            background: var(--bg-color); 
-            color: var(--text-color); 
-            font-family: var(--font-main); 
-            margin: 0; padding: 0; 
-            display: flex; flex-direction: column; align-items: center; 
-            line-height: 1.6;
-            transition: background 0.3s, color 0.3s;
-        }
-
-        /* BORDER ART: fills the space either side of the 800px column, or a 16px strip on small screens */
-        .border-side {
-            position: fixed;
-            top: 0;
-            bottom: 0;
-            z-index: -1;
-            width: max(16px, calc(50% - 400px));
-            overflow: hidden;
-            pointer-events: none;
-        }
-        #border-left { left: 0; }
-        #border-right { right: 0; }
-        /* Pieces line up with the edge nearest the comic, so small screens crop the outer part */
-        .border-piece { position: absolute; }
-        #border-left .border-piece { right: 0; }
-        #border-right .border-piece { left: 0; }
-        .border-piece.loop { top: 0; background-repeat: repeat-y; will-change: transform; }
-        .border-piece.static { background-repeat: no-repeat; }
-
-        /* TOP RIGHT THEME MENU */
-        .theme-controls {
-            position: fixed;
-            top: 10px;
-            right: 10px;
-            z-index: 1000;
-            display: flex;
-            gap: 5px;
-            background: rgba(0,0,0,0.5);
-            padding: 8px;
-            border-radius: 5px;
-            backdrop-filter: blur(4px);
-        }
-
-        .theme-controls select {
-            background: #1e1e1e;
-            color: #fff;
-            border: 1px solid #444;
-            font-family: sans-serif;
-            font-size: 0.7rem;
-            padding: 4px;
-            cursor: pointer;
-            outline: none;
-        }
-
-        header { width: 100%; max-width: 800px; padding: 40px 20px; text-align: center; box-sizing: border-box; }
-        .logo { width: 100%; max-width: 800px; height: auto; display: block; margin: 0 auto; }
-
-        .comic-container { width: 100%; max-width: 800px; padding: 0 20px; box-sizing: border-box; min-height: 50vh; }
-        .content-block { width: 100%; margin-bottom: 50px; animation: fadeIn 0.8s ease-in; }
-        img, video { width: 100%; height: auto; display: block; border-radius: 2px; }
-
-        .text-block { 
-            text-align: left;
-            line-height: 1.8; 
-            font-size: var(--base-font-size);
-            margin: 30px 0;
-            width: 100%; 
-            word-wrap: break-word;
-            white-space: pre-wrap; 
-        }
-
-        .dialogue-box {
-            background: var(--block-bg); 
-            border: 1px solid var(--block-border);
-            border-radius: 4px;
-            padding: 20px;
-            margin: 25px 0;
-            width: 100%;
-            box-sizing: border-box;
-            font-family: var(--font-code);
-            color: var(--text-color);
-            white-space: pre-wrap; 
-            font-size: var(--dialogue-font-size);
-            text-align: left;
-        }
-
-        footer {
-            width: 100%;
-            max-width: 800px;
-            padding: 60px 0;
-            text-align: center;
-            border-top: 1px solid #222;
-            margin-top: 40px;
-        }
-
-        .page-nav { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 8px; }
-
-        .nav-btn {
-            flex: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 36px;
-            height: 36px;
-            box-sizing: border-box;
-            background: transparent;
-            color: var(--nav-btn-text);
-            border: 2px solid var(--nav-btn-border); 
-            font-family: var(--font-main);
-            font-size: 1.1rem;
-            font-weight: bold;
-            line-height: 1;
-            text-decoration: none;
-            transition: 0.3s;
-        }
-
-        .nav-btn[href]:hover { background: var(--nav-btn-text); color: var(--bg-color); }
-        /* A button with no link has nowhere to go from the current page */
-        .nav-btn:not([href]) { opacity: 0.3; cursor: not-allowed; }
-        .page-indicator { font-size: 0.9rem; color: #555; margin: 0 6px; white-space: nowrap; }
-
-        .jump-container { margin-top: 25px; font-size: 0.8rem; }
-        .jump-input {
-            background: #1e1e1e;
-            border: 1px solid #333;
-            color: white;
-            padding: 5px;
-            width: 70px;
-            text-align: center;
-            font-family: var(--font-main);
-            outline: none;
-            border-radius: 3px;
-            appearance: textfield;
-            -moz-appearance: textfield;
-        }
-        .jump-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        .jump-input:focus { border-color: #888; }
-        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        #snippet .content-block { margin-bottom: 0; }
+        #snippet .text-block { margin: 20px 0; text-align: center; }
+        h2 { font-size: 1.5rem; margin: 0 0 20px; padding-bottom: 8px; border-bottom: 1px solid var(--block-border); }
+        .news-item { margin-bottom: 32px; }
+        .news-item h3 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+        .news-item time { font-size: 0.9rem; opacity: 0.7; }
+        .news-item p { margin: 8px 0 0; font-size: var(--base-font-size); white-space: pre-wrap; overflow-wrap: anywhere; }
     </style>
 </head>
-<body>
-
-    <div class="border-side" id="border-left" aria-hidden="true"></div>
-    <div class="border-side" id="border-right" aria-hidden="true"></div>
-
-    <div class="theme-controls">
-        <select id="mode-select" onchange="applyTheme()">
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-        </select>
-        <select id="font-select" onchange="applyTheme()">
-            <option value="default">Mono</option>
-            <option value="serif">Serif</option>
-            <option value="sans">Sans</option>
-        </select>
-        <select id="size-select" onchange="applyTheme()">
-            <option value="medium">Standard</option>
-            <option value="small">Small</option>
-            <option value="large">Large</option>
-        </select>
-    </div>
+<body data-page="index">
 
     <header>
-        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo" id="logo">
+        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo">
     </header>
 
-    <main class="comic-container" id="main-content">
-        <p style="text-align:center; color: #444;">[ LOADING DATA ]</p>
+    <main class="comic-container home">
+        <section id="intro">
+            <div id="snippet"></div>
+            <a class="text-link" href="read.html?p=1">Play</a>
+        </section>
+
+        <section id="news-section">
+            <h2>News</h2>
+            <div id="news"></div>
+        </section>
     </main>
 
-    <footer id="nav-footer">
-        <nav class="page-nav" aria-label="Pages">
-            <a class="nav-btn" id="nav-first" aria-label="First page">&#8810;</a>
-            <a class="nav-btn" id="nav-prev" aria-label="Previous page">&lt;</a>
-            <span class="page-indicator" id="page-indicator">PG. - / -</span>
-            <a class="nav-btn" id="nav-next" aria-label="Next page">&gt;</a>
-            <a class="nav-btn" id="nav-last" aria-label="Last page">&#8811;</a>
-        </nav>
-        <div class="jump-container">
-            <input type="number" class="jump-input" id="jump-input" placeholder="GO TO" aria-label="Go to page" onkeydown="jumpToPage(event)" disabled>
-        </div>
-    </footer>
-
+    <script src="assets/site.js"></script>
     <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        const isPreview = urlParams.has('preview') && window.parent !== window;
-        let pages = {};
-
-        // Pages from LOGO_2_START onward use the second logo
-        const LOGO_1 = 'assets/media/logo.png';
-        const LOGO_2 = 'assets/media/logo_2.png';
-        const LOGO_2_START = 90;
-
-        function showLogo(number) {
-            const logo = document.getElementById('logo');
-            const src = number >= LOGO_2_START ? LOGO_2 : LOGO_1;
-            if (logo.dataset.wanted === src) return;
-            logo.dataset.wanted = src;
-            // Keep the original logo if the second one is missing
-            logo.onerror = () => {
-                logo.onerror = null;
-                logo.src = LOGO_1;
-            };
-            logo.src = src;
+        function createNewsItem(item) {
+            const article = document.createElement('article');
+            article.className = 'news-item';
+            const title = document.createElement('h3');
+            title.textContent = item.title;
+            const date = document.createElement('time');
+            date.dateTime = item.date;
+            // Without a time, the date would be read as UTC and could show as the day before
+            date.textContent = new Date(`${item.date}T00:00`).toLocaleDateString(undefined, { dateStyle: 'long' });
+            const text = document.createElement('p');
+            text.innerHTML = parseColors(item.text);
+            article.append(title, date, text);
+            return article;
         }
 
-        // Pick the logo from the address right away, so the old one doesn't flash while pages load
-        showLogo(parseInt(urlParams.get('p'), 10));
-
-        // Border art. Looping pieces move at a fraction of the scroll speed, static ones stay put on the screen.
-        const BORDER_SPEEDS = { slow: 0.2, medium: 0.5, fast: 0.8 };
-        const BORDER_MIN_WIDTH = 160; // Below this, art is cropped instead of shrunk further
-        let borderPieces = [];
-
-        function showBorder(theme) {
-            borderPieces = [];
-            for (const side of ['left', 'right']) {
-                const container = document.getElementById(`border-${side}`);
-                container.replaceChildren();
-                // The first layer in the list is the front one, so it is added last
-                for (const layer of [...(theme?.layers || [])].reverse()) {
-                    const src = layer[side] || layer.left;
-                    const node = document.createElement('div');
-                    node.className = `border-piece ${layer.type}`;
-                    const piece = { node, layer, mirrored: side === 'right' && !layer.right, ratio: 0, height: 0 };
-                    const image = new Image();
-                    image.onload = () => {
-                        if (!image.naturalWidth) return;
-                        piece.ratio = image.naturalHeight / image.naturalWidth;
-                        node.style.backgroundImage = `url(${JSON.stringify(src)})`;
-                        layoutBorder();
-                    };
-                    image.src = src;
-                    container.append(node);
-                    borderPieces.push(piece);
-                }
-            }
+        function showNote(text) {
+            const note = document.createElement('p');
+            note.className = 'quiet';
+            note.textContent = text;
+            document.getElementById('news').replaceChildren(note);
         }
 
-        function layoutBorder() {
-            const space = document.getElementById('border-left').getBoundingClientRect().width;
-            const width = Math.max(BORDER_MIN_WIDTH, Math.ceil(space));
-            for (const piece of borderPieces) {
-                if (!piece.ratio) continue;
-                const { node, layer } = piece;
-                // Whole pixels, so no hairline gaps show between repeats
-                const height = piece.height = Math.max(1, Math.round(width * piece.ratio));
-                node.style.width = `${width}px`;
-                node.style.backgroundSize = `${width}px ${height}px`;
-                if (layer.type === 'loop') {
-                    node.style.height = `calc(100% + ${height}px)`;
-                } else {
-                    node.style.height = `${height}px`;
-                    if (layer.position === 'top') node.style.top = 0;
-                    else if (layer.position === 'middle') node.style.top = `calc(50% - ${height / 2}px)`;
-                    else node.style.bottom = 0;
-                }
-            }
-            moveBorder();
-        }
-
-        function moveBorder() {
-            for (const { node, layer, mirrored, height } of borderPieces) {
-                if (!height) continue;
-                const flip = mirrored ? ' scaleX(-1)' : '';
-                if (layer.type !== 'loop') {
-                    node.style.transform = flip;
-                    continue;
-                }
-                const scrolled = Math.max(0, window.scrollY) * (BORDER_SPEEDS[layer.speed] ?? BORDER_SPEEDS.medium);
-                node.style.transform = `translateY(${-(scrolled % height)}px)${flip}`;
-            }
-        }
-
-        window.addEventListener('scroll', moveBorder, { passive: true });
-        new ResizeObserver(layoutBorder).observe(document.getElementById('border-left'));
-
-        function applyTheme() {
-            const mode = document.getElementById('mode-select').value;
-            const font = document.getElementById('font-select').value;
-            const size = document.getElementById('size-select').value;
-
-            // Apply Mode
-            document.body.classList.toggle('light-mode', mode === 'light');
-
-            // Apply Font
-            document.body.classList.remove('font-serif', 'font-sans');
-            if (font === 'serif') document.body.classList.add('font-serif');
-            if (font === 'sans') document.body.classList.add('font-sans');
-
-            // Apply Size
-            document.body.classList.remove('size-small', 'size-large');
-            if (size === 'small') document.body.classList.add('size-small');
-            if (size === 'large') document.body.classList.add('size-large');
-
-            // Save preferences
-            localStorage.setItem('reader-mode', mode);
-            localStorage.setItem('reader-font', font);
-            localStorage.setItem('reader-size', size);
-        }
-
-        function loadSavedTheme() {
-            const savedMode = localStorage.getItem('reader-mode') || 'dark';
-            const savedFont = localStorage.getItem('reader-font') || 'default';
-            const savedSize = localStorage.getItem('reader-size') || 'medium';
-            
-            document.getElementById('mode-select').value = savedMode;
-            document.getElementById('font-select').value = savedFont;
-            document.getElementById('size-select').value = savedSize;
-            applyTheme();
-        }
-
-        // Blank pages are not stored, so the last page is the highest one with content.
-        // Anything missing before it is a blank page that readers can still open.
-        function pageRange() {
-            const numbers = Object.keys(pages).filter(n => pages[n].length > 0).map(Number);
-            const first = numbers.includes(0) ? 0 : 1;
-            return { first, last: Math.max(first, ...numbers) };
-        }
-
-        function clampPage(number) {
-            const { first, last } = pageRange();
-            return Number.isNaN(number) ? first : Math.min(last, Math.max(first, number));
-        }
-
-        function openPage(number) {
-            if (!isPreview) {
-                window.location.search = `?p=${number}`;
-                return;
-            }
-            showPage(number);
-            window.scrollTo(0, 0);
-        }
-
-        function jumpToPage(event) {
-            if (event.key !== "Enter") return;
-            const number = parseInt(event.target.value, 10);
-            if (Number.isNaN(number)) return;
-            event.target.value = '';
-            openPage(clampPage(number));
-        }
-
-        // Left and right arrows press the PREV and NEXT buttons, which have no link at the ends
-        function turnPageWithArrows(event) {
-            const id = { ArrowLeft: 'nav-prev', ArrowRight: 'nav-next' }[event.key];
-            if (!id || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-            // Arrows move the cursor in the GO TO box and seek in a video
-            if (event.target.closest('input, video')) return;
-            // Stops a focused theme menu from changing its setting
-            event.preventDefault();
-            const button = document.getElementById(id);
-            if (button.hasAttribute('href')) button.click();
-        }
-        document.addEventListener('keydown', turnPageWithArrows);
-
-        function escapeHtml(text) {
-            return text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-        }
-
-        function parseColors(text) {
-            return escapeHtml(text).replace(/\[(.*?)\|(.*?)(?:\|(.*?))?\]/g, (match, name, color, highlight) => {
-                let style = `color:${color.trim()}; font-weight:bold;`;
-                if (highlight) {
-                    style += `background-color:${highlight.trim()}; padding: 0 4px; border-radius: 2px;`;
-                }
-                return `<span style="${style}">${name}</span>`;
-            });
-        }
-
-        function createBlock(block) {
-            const div = document.createElement('div');
-            div.className = "content-block";
-            if (block.type === 'image') {
-                const img = document.createElement('img');
-                img.alt = "Panel";
-                img.src = block.value;
-                div.appendChild(img);
-            } else if (block.type === 'video') {
-                const video = document.createElement('video');
-                video.controls = true;
-                video.src = block.value;
-                div.appendChild(video);
-            } else if (block.type === 'text') {
-                div.className += " text-block";
-                div.innerHTML = parseColors(block.value);
-            } else if (block.type === 'dialogue') {
-                div.className += " dialogue-box";
-                div.innerHTML = parseColors(block.value);
-            }
-            return div;
-        }
-
-        function setNavButton(id, target, enabled) {
-            const button = document.getElementById(id);
-            if (enabled) {
-                button.href = `?p=${target}`;
-                button.dataset.page = target;
-                button.removeAttribute('aria-disabled');
-            } else {
-                button.removeAttribute('href');
-                delete button.dataset.page;
-                button.setAttribute('aria-disabled', 'true');
-            }
-        }
-
-        function showPage(number) {
-            const { first, last } = pageRange();
-
-            showLogo(number);
-            document.getElementById('main-content').replaceChildren(...(pages[number] || []).map(createBlock));
-
-            setNavButton('nav-first', first, number > first);
-            setNavButton('nav-prev', number - 1, number > first);
-            setNavButton('nav-next', number + 1, number < last);
-            setNavButton('nav-last', last, number < last);
-            document.getElementById('page-indicator').textContent = `PG. ${number} / ${last}`;
-
-            const jump = document.getElementById('jump-input');
-            jump.min = first;
-            jump.max = last;
-            jump.disabled = false;
-        }
-        // The admin panel opens this page in a frame with ?preview=1 and sends the contents as a message.
-        // Files that are not on the site yet arrive as Blobs.
-        function receivePreview(event) {
-            const isTrusted = event.origin === location.origin || location.protocol === 'file:';
-            if (event.source !== window.parent || !isTrusted) return;
-            const toUrl = value => value instanceof Blob ? URL.createObjectURL(value) : value;
-            const { border, page } = event.data;
-            pages = event.data.pages;
-            for (const block of Object.values(pages).flat()) block.value = toUrl(block.value);
-            for (const layer of border?.layers || []) {
-                layer.left = toUrl(layer.left);
-                layer.right = toUrl(layer.right);
-            }
-            showBorder(border);
-            showPage(page);
-        }
-
-        async function loadComic() {
-            loadSavedTheme();
-            if (isPreview) {
-                document.getElementById('nav-footer').addEventListener('click', event => {
-                    const link = event.target.closest('[data-page]');
-                    if (!link) return;
-                    event.preventDefault();
-                    openPage(Number(link.dataset.page));
-                });
-                window.addEventListener('message', receivePreview);
-                window.parent.postMessage('preview-ready', '*');
-                return;
-            }
+        async function loadHome() {
             try {
-                const res = await fetch(`assets/data.json?t=${Date.now()}`);
-                const data = await res.json();
-                pages = data.pages;
-                // activeBorder is a theme id, or null for blank. Until one is picked, the first theme is used.
-                showBorder(data.activeBorder === undefined
-                    ? data.borders?.[0]
-                    : data.borders?.find(b => b.id === data.activeBorder));
-                showPage(clampPage(parseInt(urlParams.get('p'), 10)));
+                const { pages, news = [] } = await siteData;
+                // Only the first panel and first text box of page one
+                const blocks = pages[1] || [];
+                const snippet = ['image', 'text'].map(type => blocks.find(b => b.type === type)).filter(Boolean);
+                document.getElementById('snippet').replaceChildren(...snippet.map(createBlock));
+
+                if (news.length) document.getElementById('news').replaceChildren(...news.map(createNewsItem));
+                else showNote('No news yet.');
             } catch (err) {
-                document.getElementById('main-content').innerHTML = "<p style='text-align:center;'>[ ERROR LOADING ]</p>";
+                showNote('The news could not be loaded.');
             }
         }
-        window.onload = loadComic;
+        loadHome();
     </script>
 </body>
 </html>

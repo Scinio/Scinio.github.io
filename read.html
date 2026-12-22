@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEAXS ADVENTURE</title>
+    <link rel="icon" type="image/png" href="assets/media/icon.png">
+    
+    <link rel="stylesheet" href="assets/site.css">
+    <style>
+        footer {
+            width: 100%;
+            max-width: 800px;
+            padding: 60px 0;
+            text-align: center;
+            border-top: 1px solid #222;
+            margin-top: 40px;
+        }
+
+        .page-nav { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 8px; }
+
+        .nav-btn {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            box-sizing: border-box;
+            background: transparent;
+            color: var(--nav-btn-text);
+            border: 2px solid var(--nav-btn-border); 
+            font-family: var(--font-main);
+            font-size: 1.1rem;
+            font-weight: bold;
+            line-height: 1;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .nav-btn[href]:hover { background: var(--nav-btn-text); color: var(--bg-color); }
+        /* A button with no link has nowhere to go from the current page */
+        .nav-btn:not([href]) { opacity: 0.3; cursor: not-allowed; }
+        .page-indicator { font-size: 0.9rem; color: #555; margin: 0 6px; white-space: nowrap; }
+
+        .jump-container { margin-top: 25px; font-size: 0.8rem; }
+        .jump-input {
+            background: #1e1e1e;
+            border: 1px solid #333;
+            color: white;
+            padding: 5px;
+            width: 70px;
+            text-align: center;
+            font-family: var(--font-main);
+            outline: none;
+            border-radius: 3px;
+            appearance: textfield;
+            -moz-appearance: textfield;
+        }
+        .jump-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .jump-input:focus { border-color: #888; }
+    </style>
+</head>
+<body data-page="read">
+
+    <header>
+        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo" id="logo">
+    </header>
+
+    <main class="comic-container" id="main-content">
+        <p style="text-align:center; color: #444;">[ LOADING DATA ]</p>
+    </main>
+
+    <footer id="nav-footer">
+        <nav class="page-nav" aria-label="Pages">
+            <a class="nav-btn" id="nav-first" aria-label="First page">&#8810;</a>
+            <a class="nav-btn" id="nav-prev" aria-label="Previous page">&lt;</a>
+            <span class="page-indicator" id="page-indicator">PG. - / -</span>
+            <a class="nav-btn" id="nav-next" aria-label="Next page">&gt;</a>
+            <a class="nav-btn" id="nav-last" aria-label="Last page">&#8811;</a>
+        </nav>
+        <div class="jump-container">
+            <input type="number" class="jump-input" id="jump-input" placeholder="GO TO" aria-label="Go to page" onkeydown="jumpToPage(event)" disabled>
+        </div>
+    </footer>
+
+    <script src="assets/site.js"></script>
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        let pages = {};
+
+        // Pages from LOGO_2_START onward use the second logo
+        const LOGO_1 = 'assets/media/logo.png';
+        const LOGO_2 = 'assets/media/logo_2.png';
+        const LOGO_2_START = 90;
+
+        function showLogo(number) {
+            const logo = document.getElementById('logo');
+            const src = number >= LOGO_2_START ? LOGO_2 : LOGO_1;
+            if (logo.dataset.wanted === src) return;
+            logo.dataset.wanted = src;
+            // Keep the original logo if the second one is missing
+            logo.onerror = () => {
+                logo.onerror = null;
+                logo.src = LOGO_1;
+            };
+            logo.src = src;
+        }
+
+        // Pick the logo from the address right away, so the old one doesn't flash while pages load
+        showLogo(parseInt(urlParams.get('p'), 10));
+
+        // Blank pages are not stored, so the last page is the highest one with content.
+        // Anything missing before it is a blank page that readers can still open.
+        function pageRange() {
+            const numbers = Object.keys(pages).filter(n => pages[n].length > 0).map(Number);
+            const first = numbers.includes(0) ? 0 : 1;
+            return { first, last: Math.max(first, ...numbers) };
+        }
+
+        function clampPage(number) {
+            const { first, last } = pageRange();
+            return Number.isNaN(number) ? first : Math.min(last, Math.max(first, number));
+        }
+
+        function openPage(number) {
+            if (!isPreview) {
+                window.location.search = `?p=${number}`;
+                return;
+            }
+            showPage(number);
+            window.scrollTo(0, 0);
+        }
+
+        function jumpToPage(event) {
+            if (event.key !== "Enter") return;
+            const number = parseInt(event.target.value, 10);
+            if (Number.isNaN(number)) return;
+            event.target.value = '';
+            openPage(clampPage(number));
+        }
+
+        // Left and right arrows press the PREV and NEXT buttons, which have no link at the ends
+        function turnPageWithArrows(event) {
+            const id = { ArrowLeft: 'nav-prev', ArrowRight: 'nav-next' }[event.key];
+            if (!id || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+            // Arrows move the cursor in the GO TO box and seek in a video
+            if (event.target.closest('input, video') || document.querySelector('dialog[open]')) return;
+            const button = document.getElementById(id);
+            if (button.hasAttribute('href')) button.click();
+        }
+        document.addEventListener('keydown', turnPageWithArrows);
+
+        function setNavButton(id, target, enabled) {
+            const button = document.getElementById(id);
+            if (enabled) {
+                button.href = `?p=${target}`;
+                button.dataset.page = target;
+                button.removeAttribute('aria-disabled');
+            } else {
+                button.removeAttribute('href');
+                delete button.dataset.page;
+                button.setAttribute('aria-disabled', 'true');
+            }
+        }
+
+        function showPage(number) {
+            const { first, last } = pageRange();
+
+            showLogo(number);
+            document.getElementById('main-content').replaceChildren(...(pages[number] || []).map(createBlock));
+
+            setNavButton('nav-first', first, number > first);
+            setNavButton('nav-prev', number - 1, number > first);
+            setNavButton('nav-next', number + 1, number < last);
+            setNavButton('nav-last', last, number < last);
+            document.getElementById('page-indicator').textContent = `PG. ${number} / ${last}`;
+
+            const jump = document.getElementById('jump-input');
+            jump.min = first;
+            jump.max = last;
+            jump.disabled = false;
+        }
+        // The admin panel opens this page in a frame with ?preview=1 and sends the contents as a message.
+        // Files that are not on the site yet arrive as Blobs.
+        function receivePreview(event) {
+            const isTrusted = event.origin === location.origin || location.protocol === 'file:';
+            if (event.source !== window.parent || !isTrusted) return;
+            const toUrl = value => value instanceof Blob ? URL.createObjectURL(value) : value;
+            const { border, page } = event.data;
+            pages = event.data.pages;
+            for (const block of Object.values(pages).flat()) block.value = toUrl(block.value);
+            for (const layer of border?.layers || []) {
+                layer.left = toUrl(layer.left);
+                layer.right = toUrl(layer.right);
+            }
+            showBorder(border);
+            showPage(page);
+        }
+
+        async function loadComic() {
+            if (isPreview) {
+                document.getElementById('nav-footer').addEventListener('click', event => {
+                    const link = event.target.closest('a[data-page]');
+                    if (!link) return;
+                    event.preventDefault();
+                    openPage(Number(link.dataset.page));
+                });
+                window.addEventListener('message', receivePreview);
+                window.parent.postMessage('preview-ready', '*');
+                return;
+            }
+            try {
+                pages = (await siteData).pages;
+                showPage(clampPage(parseInt(urlParams.get('p'), 10)));
+            } catch (err) {
+                document.getElementById('main-content').innerHTML = "<p style='text-align:center;'>[ ERROR LOADING ]</p>";
+            }
+        }
+        window.onload = loadComic;
+    </script>
+</body>
+</html>
