@@ -16,6 +16,7 @@
             --nav-btn-border: #fff;
             --nav-btn-text: #fff;
             --font-main: "Courier New", Courier, monospace;
+            --font-code: "Consolas", "Monaco", monospace;
             --base-font-size: 1.2rem;
             --dialogue-font-size: 1.1rem;
         }
@@ -31,8 +32,8 @@
         }
 
         /* FONT OVERRIDES */
-        body.font-serif { --font-main: "Georgia", serif; }
-        body.font-sans { --font-main: "Arial", Helvetica, sans-serif; }
+        body.font-serif { --font-main: "Georgia", serif; --font-code: var(--font-main); }
+        body.font-sans { --font-main: "Arial", Helvetica, sans-serif; --font-code: var(--font-main); }
 
         /* SIZE OVERRIDES */
         body.size-small { --base-font-size: 0.9rem; --dialogue-font-size: 0.85rem; }
@@ -98,7 +99,7 @@
             margin: 25px 0;
             width: 100%;
             box-sizing: border-box;
-            font-family: "Consolas", "Monaco", monospace; 
+            font-family: var(--font-code);
             color: var(--text-color);
             white-space: pre-wrap; 
             font-size: var(--dialogue-font-size);
@@ -114,35 +115,48 @@
             margin-top: 40px;
         }
 
+        .page-nav { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 8px; }
+
         .nav-btn {
+            flex: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            box-sizing: border-box;
             background: transparent;
             color: var(--nav-btn-text);
-            padding: 10px 25px;
-            text-decoration: none;
             border: 2px solid var(--nav-btn-border); 
             font-family: var(--font-main);
+            font-size: 1.1rem;
             font-weight: bold;
+            line-height: 1;
+            text-decoration: none;
             transition: 0.3s;
-            display: inline-block;
-            margin: 5px 10px;
         }
 
-        .nav-btn:hover { background: var(--nav-btn-text); color: var(--bg-color); }
-        .page-indicator { font-size: 0.9rem; color: #555; margin: 0 20px; vertical-align: middle; }
+        .nav-btn[href]:hover { background: var(--nav-btn-text); color: var(--bg-color); }
+        /* A button with no link has nowhere to go from the current page */
+        .nav-btn:not([href]) { opacity: 0.3; cursor: not-allowed; }
+        .page-indicator { font-size: 0.9rem; color: #555; margin: 0 6px; white-space: nowrap; }
 
-        .jump-container { margin-top: 25px; color: #666; font-size: 0.8rem; }
+        .jump-container { margin-top: 25px; font-size: 0.8rem; }
         .jump-input {
             background: #1e1e1e;
             border: 1px solid #333;
             color: white;
             padding: 5px;
-            width: 60px;
+            width: 70px;
             text-align: center;
             font-family: var(--font-main);
             outline: none;
             border-radius: 3px;
+            appearance: textfield;
+            -moz-appearance: textfield;
         }
-
+        .jump-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .jump-input:focus { border-color: #888; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
 </head>
@@ -166,19 +180,51 @@
     </div>
 
     <header>
-        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo">
+        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo" id="logo">
     </header>
 
     <main class="comic-container" id="main-content">
         <p style="text-align:center; color: #444;">[ LOADING DATA ]</p>
     </main>
 
-    <footer id="nav-footer"></footer>
+    <footer id="nav-footer">
+        <nav class="page-nav" aria-label="Pages">
+            <a class="nav-btn" id="nav-first" aria-label="First page">&#8810;</a>
+            <a class="nav-btn" id="nav-prev" aria-label="Previous page">&lt;</a>
+            <span class="page-indicator" id="page-indicator">PG. - / -</span>
+            <a class="nav-btn" id="nav-next" aria-label="Next page">&gt;</a>
+            <a class="nav-btn" id="nav-last" aria-label="Last page">&#8811;</a>
+        </nav>
+        <div class="jump-container">
+            <input type="number" class="jump-input" id="jump-input" placeholder="GO TO" aria-label="Go to page" onkeydown="jumpToPage(event)" disabled>
+        </div>
+    </footer>
 
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const isPreview = urlParams.has('preview') && window.parent !== window;
         let pages = {};
+
+        // Pages from LOGO_2_START onward use the second logo
+        const LOGO_1 = 'assets/media/logo.png';
+        const LOGO_2 = 'assets/media/logo_2.png';
+        const LOGO_2_START = 90;
+
+        function showLogo(number) {
+            const logo = document.getElementById('logo');
+            const src = number >= LOGO_2_START ? LOGO_2 : LOGO_1;
+            if (logo.dataset.wanted === src) return;
+            logo.dataset.wanted = src;
+            // Keep the original logo if the second one is missing
+            logo.onerror = () => {
+                logo.onerror = null;
+                logo.src = LOGO_1;
+            };
+            logo.src = src;
+        }
+
+        // Pick the logo from the address right away, so the old one doesn't flash while pages load
+        showLogo(parseInt(urlParams.get('p'), 10));
 
         function applyTheme() {
             const mode = document.getElementById('mode-select').value;
@@ -240,8 +286,23 @@
         function jumpToPage(event) {
             if (event.key !== "Enter") return;
             const number = parseInt(event.target.value, 10);
-            if (!Number.isNaN(number)) openPage(clampPage(number));
+            if (Number.isNaN(number)) return;
+            event.target.value = '';
+            openPage(clampPage(number));
         }
+
+        // Left and right arrows press the PREV and NEXT buttons, which have no link at the ends
+        function turnPageWithArrows(event) {
+            const id = { ArrowLeft: 'nav-prev', ArrowRight: 'nav-next' }[event.key];
+            if (!id || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+            // Arrows move the cursor in the GO TO box and seek in a video
+            if (event.target.closest('input, video')) return;
+            // Stops a focused theme menu from changing its setting
+            event.preventDefault();
+            const button = document.getElementById(id);
+            if (button.hasAttribute('href')) button.click();
+        }
+        document.addEventListener('keydown', turnPageWithArrows);
 
         function escapeHtml(text) {
             return text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -280,22 +341,36 @@
             return div;
         }
 
-        function showPage(number) {
-            const { first, last } = pageRange();
-            const link = (target, label) => `<a href="?p=${target}" data-page="${target}" class="nav-btn">${label}</a>`;
-
-            document.getElementById('main-content').replaceChildren(...(pages[number] || []).map(createBlock));
-            document.getElementById('nav-footer').innerHTML = `
-                ${number > first ? link(first, 'FIRST') + link(number - 1, 'PREV') : ''}
-                <span class="page-indicator">PG. ${number} / ${last}</span>
-                ${number < last ? link(number + 1, 'NEXT') + link(last, 'LAST') : ''}
-
-                <div class="jump-container">
-                    GOTO PAGE: <input type="number" class="jump-input" min="${first}" max="${last}" placeholder="..." onkeypress="jumpToPage(event)">
-                </div>
-            `;
+        function setNavButton(id, target, enabled) {
+            const button = document.getElementById(id);
+            if (enabled) {
+                button.href = `?p=${target}`;
+                button.dataset.page = target;
+                button.removeAttribute('aria-disabled');
+            } else {
+                button.removeAttribute('href');
+                delete button.dataset.page;
+                button.setAttribute('aria-disabled', 'true');
+            }
         }
 
+        function showPage(number) {
+            const { first, last } = pageRange();
+
+            showLogo(number);
+            document.getElementById('main-content').replaceChildren(...(pages[number] || []).map(createBlock));
+
+            setNavButton('nav-first', first, number > first);
+            setNavButton('nav-prev', number - 1, number > first);
+            setNavButton('nav-next', number + 1, number < last);
+            setNavButton('nav-last', last, number < last);
+            document.getElementById('page-indicator').textContent = `PG. ${number} / ${last}`;
+
+            const jump = document.getElementById('jump-input');
+            jump.min = first;
+            jump.max = last;
+            jump.disabled = false;
+        }
         // Called by the admin panel, which opens this page in a frame with ?preview=1
         function showPreview(previewPages, number) {
             pages = previewPages;

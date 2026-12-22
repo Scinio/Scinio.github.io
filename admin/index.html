@@ -59,6 +59,7 @@
         .pager :focus-visible { outline-offset: -2px; }
         #page-label { min-width: 116px; padding: 0 18px; display: grid; place-items: center; font-size: 18px; font-weight: 600; }
         .pager button { width: var(--control); padding: 0; display: grid; place-items: center; }
+        .pager #next-empty { width: auto; padding: 0 18px; }
         .pager input { width: 96px; padding: 0 12px; background: transparent; text-align: center; }
         .actions, .adders { display: flex; gap: 8px; }
         .adders { justify-content: center; margin-top: 16px; }
@@ -119,7 +120,10 @@
             button { padding: 0 12px; }
             .pager, .actions { width: 100%; }
             .actions button, .adders button { flex: 1; padding: 0 4px; }
-            #page-label, .pager input { flex: 1; min-width: 0; padding: 0 8px; }
+            #page-label, .pager input { flex: 1; min-width: 0; padding: 0 4px; }
+            #page-label { flex: none; min-width: 84px; font-size: 16px; }
+            .pager button { width: 40px; }
+            .pager #next-empty { padding: 0 10px; font-size: 14px; }
             .adders { margin-top: 12px; gap: 6px; font-size: 14px; }
             main { padding: 16px 12px 80px; }
         }
@@ -146,6 +150,7 @@
                         <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg>
                     </button>
                     <input id="goto" inputmode="numeric" autocomplete="off" placeholder="Go to" aria-label="Go to page, 0 to 999">
+                    <button type="button" id="next-empty">Next empty</button>
                 </div>
                 <div class="actions" data-lock>
                     <button type="button" id="preview-button">Preview</button>
@@ -604,6 +609,14 @@
 
         $("prev").onclick = () => goTo(page - 1);
         $("next").onclick = () => goTo(page + 1);
+        $("next-empty").onclick = () => {
+            // Starts at 1 because page 0 is optional. Pages with unsaved content count as used.
+            const isUsed = n => live[n]?.length || (drafts[n] && filled(drafts[n].blocks).length);
+            let number = 1;
+            while (number <= MAX_PAGE && isUsed(number)) number++;
+            if (number > MAX_PAGE) return setStatus("There are no empty pages");
+            goTo(number);
+        };
         $("goto").onkeydown = event => {
             if (event.key !== "Enter") return;
             const number = parseInt(event.target.value, 10);
