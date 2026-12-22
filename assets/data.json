@@ -4427,6 +4427,18 @@
           "right": "assets/borders/border_1797981588158_1797981589828_1_theme_easyright.png"
         }
       ]
+    },
+    {
+      "id": "border_1797983671586",
+      "name": "Glow",
+      "layers": [
+        {
+          "type": "loop",
+          "speed": "medium",
+          "left": "assets/borders/border_1797983671586_1797983672062_0_theme_redblueglowleft.png",
+          "right": "assets/borders/border_1797983671586_1797983672397_1_theme_redblueglowright.png"
+        }
+      ]
     }
   ],
   "activeBorder": null,
