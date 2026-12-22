@@ -4415,6 +4415,18 @@
           "right": "assets/borders/border_1797974789280_1797974790098_1_theme_redrsidnt.png"
         }
       ]
+    },
+    {
+      "id": "border_1797981588158",
+      "name": "Character Sprite Theme",
+      "layers": [
+        {
+          "type": "loop",
+          "speed": "medium",
+          "left": "assets/borders/border_1797981588158_1797981589292_0_theme_easyleft.png",
+          "right": "assets/borders/border_1797981588158_1797981589828_1_theme_easyright.png"
+        }
+      ]
     }
   ],
   "activeBorder": null
