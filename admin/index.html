@@ -78,7 +78,7 @@
 
             <div id="page-list"></div>
             <hr style="border: 0; border-top: 1px solid #333; margin: 20px 0;">
-            <button style="background:#28a745; font-size: 1.2rem;" onclick="saveData()">🚀 SAVE ALL PAGES TO LIVE SITE</button>
+            <button id="save-btn" style="background:#28a745; font-size: 1.2rem;" onclick="saveData()">🚀 SAVE ALL PAGES TO LIVE SITE</button>
         </div>
     </div>
 
@@ -88,6 +88,7 @@
         let allPages = { "1": [] }; 
         let activePage = "1";
         let dataFileSha = "";
+        let dataLoaded = false; // Saving is blocked until the live data has loaded
 
         document.getElementById('content-type').onchange = (e) => {
             const isTextType = (e.target.value === 'text' || e.target.value === 'dialogue');
@@ -104,19 +105,33 @@
         }
 
         async function loadData() {
+            const headers = { 'Authorization': `token ${GITHUB_TOKEN}` };
+            dataLoaded = false;
             try {
-                const res = await fetch(`https://api.github.com/repos/${REPO}/contents/assets/data.json?t=${Date.now()}`, {
-                    headers: { 'Authorization': `token ${GITHUB_TOKEN}` }
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    dataFileSha = data.sha;
-                    const decoded = JSON.parse(decodeURIComponent(escape(atob(data.content))));
-                    allPages = decoded.pages || { "1": [] };
-                }
+                // Look up the current version of data.json, then read exactly that version.
+                // The blobs endpoint also works once data.json grows past 1 MB.
+                const listRes = await fetch(`https://api.github.com/repos/${REPO}/contents/assets?t=${Date.now()}`, { headers });
+                if (!listRes.ok) throw new Error(`GitHub returned ${listRes.status}`);
+                const entry = (await listRes.json()).find(f => f.name === 'data.json');
+                if (!entry) throw new Error("assets/data.json was not found");
+
+                const blobRes = await fetch(`https://api.github.com/repos/${REPO}/git/blobs/${entry.sha}`, { headers });
+                if (!blobRes.ok) throw new Error(`GitHub returned ${blobRes.status}`);
+                const blob = await blobRes.json();
+                const decoded = JSON.parse(decodeURIComponent(escape(atob(blob.content))));
+                if (!decoded.pages || Object.keys(decoded.pages).length === 0) throw new Error("data.json contains no pages");
+
+                allPages = decoded.pages;
+                dataFileSha = entry.sha;
+                dataLoaded = true;
                 updateSelector();
                 render();
-            } catch (err) { alert("Error loading data. Check token/connection."); }
+            } catch (err) {
+                // Return to the login box so an empty editor can never be saved over the live site
+                document.getElementById('upload-zone').classList.add('hidden');
+                document.getElementById('login-zone').classList.remove('hidden');
+                alert("Could not load the comic, so editing is disabled. Check your token/connection and try again.\n\n" + err.message);
+            }
         }
 
         function updateSelector() {
@@ -216,37 +231,37 @@
                 if (!file) return;
                 status.innerText = "⏳ Uploading...";
                 const reader = new FileReader();
+                reader.onerror = () => { status.innerText = "❌ Upload failed: could not read the file."; };
                 reader.onload = async () => {
-                    const content = reader.result.split(',')[1];
-                    const path = `assets/media/item_${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
-                    const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
-                        method: 'PUT',
-                        headers: { 'Authorization': `token ${GITHUB_TOKEN}` },
-                        body: JSON.stringify({ message: "Upload", content: content })
-                    });
-                    if (res.ok) {
+                    try {
+                        const content = reader.result.split(',')[1];
+                        const path = `assets/media/item_${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
+                        const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+                            method: 'PUT',
+                            headers: { 'Authorization': `token ${GITHUB_TOKEN}` },
+                            body: JSON.stringify({ message: "Upload", content: content })
+                        });
+                        if (!res.ok) {
+                            const err = await res.json().catch(() => ({}));
+                            throw new Error(err.message || `GitHub returned ${res.status}`);
+                        }
                         allPages[activePage].push({ type: type, value: path });
                         render();
                         status.innerText = "✅ Uploaded!";
-                    }
+                    } catch (e) { status.innerText = "❌ Upload failed: " + e.message; }
                 };
                 reader.readAsDataURL(file);
             }
         }
 
         async function saveData() {
+            if (!dataLoaded) return alert("The comic has not loaded, so nothing was saved.");
             const status = document.getElementById('status');
+            const saveBtn = document.getElementById('save-btn');
+            saveBtn.disabled = true;
             status.innerText = "💾 Saving to GitHub...";
             try {
-                // First, fetch the latest SHA to avoid mismatch errors
-                const getRes = await fetch(`https://api.github.com/repos/${REPO}/contents/assets/data.json`, {
-                    headers: { 'Authorization': `token ${GITHUB_TOKEN}` }
-                });
-                if(getRes.ok) {
-                    const latestData = await getRes.json();
-                    dataFileSha = latestData.sha;
-                }
-
+                // Send the version we loaded. GitHub rejects the save (409) if the file has changed since.
                 const jsonString = JSON.stringify({ pages: allPages }, null, 2);
                 const base64Content = btoa(unescape(encodeURIComponent(jsonString)));
                 const res = await fetch(`https://api.github.com/repos/${REPO}/contents/assets/data.json`, {
@@ -260,11 +275,18 @@
                     dataFileSha = d.content.sha;
                     alert("🎉 SITE UPDATED! All changes are live.");
                     status.innerText = "";
+                } else if (res.status === 409) {
+                    status.innerText = "❌ Not saved: the live comic changed since you loaded it.";
+                    alert("NOT SAVED. The live comic changed after you opened this page, and saving would overwrite those changes.\n\nCopy any new text you want to keep, then reload this page and redo your edits.");
                 } else {
                     const err = await res.json();
+                    status.innerText = "❌ Save failed.";
                     alert("Save failed: " + err.message);
                 }
-            } catch (e) { alert("Error: " + e.message); }
+            } catch (e) {
+                status.innerText = "❌ Save failed.";
+                alert("Error: " + e.message);
+            } finally { saveBtn.disabled = false; }
         }
     </script>
 </body>
