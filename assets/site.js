@@ -11,6 +11,9 @@ const SETTINGS = {
     size: { small: 'size-small', large: 'size-large' }
 };
 
+let borderChoices = null; // { borders, activeBorder } once the site's data has loaded
+let shownBorder = null;
+
 function applySettings() {
     // The palettes are in site.css
     document.documentElement.dataset.palette = localStorage.getItem('reader-mode') || 'dark';
@@ -20,6 +23,19 @@ function applySettings() {
             document.body.classList.toggle(className, saved === value);
         }
     }
+    if (borderChoices) applyBorder();
+}
+
+// The reader's choice is a theme id or 'none'. Anything else, such as a removed theme, means the site's default.
+function applyBorder() {
+    const { borders = [], activeBorder } = borderChoices;
+    const saved = localStorage.getItem('reader-border');
+    // activeBorder is a theme id, or null for blank. Until one is picked, the first theme is used.
+    const siteDefault = activeBorder === undefined ? borders[0] : borders.find(b => b.id === activeBorder);
+    const theme = saved === 'none' ? undefined : borders.find(b => b.id === saved) || siteDefault;
+    if (theme === shownBorder) return;
+    shownBorder = theme;
+    showBorder(theme);
 }
 applySettings();
 // Going back can show a stored copy of the page from before a setting was changed
@@ -197,10 +213,8 @@ function createBlock(block) {
 async function loadSiteData() {
     const res = await fetch(`assets/data.json?t=${Date.now()}`);
     const data = await res.json();
-    // activeBorder is a theme id, or null for blank. Until one is picked, the first theme is used.
-    showBorder(data.activeBorder === undefined
-        ? data.borders?.[0]
-        : data.borders?.find(b => b.id === data.activeBorder));
+    borderChoices = { borders: data.borders, activeBorder: data.activeBorder };
+    applyBorder();
     return data;
 }
 // In a preview, the admin panel sends the data instead
