@@ -13,7 +13,7 @@
             max-width: 800px;
             padding: 60px 0;
             text-align: center;
-            border-top: 1px solid #222;
+            border-top: 1px solid var(--block-border);
             margin-top: 40px;
         }
 
@@ -28,8 +28,8 @@
             height: 36px;
             box-sizing: border-box;
             background: transparent;
-            color: var(--nav-btn-text);
-            border: 2px solid var(--nav-btn-border); 
+            color: var(--text-color);
+            border: 2px solid var(--accent); 
             font-family: var(--font-main);
             font-size: 1.1rem;
             font-weight: bold;
@@ -38,16 +38,16 @@
             transition: 0.3s;
         }
 
-        .nav-btn[href]:hover { background: var(--nav-btn-text); color: var(--bg-color); }
+        .nav-btn[href]:hover { background: var(--accent); color: var(--bg-color); }
         /* A button with no link has nowhere to go from the current page */
         .nav-btn:not([href]) { opacity: 0.3; cursor: not-allowed; }
-        .page-indicator { font-size: 0.9rem; color: #555; margin: 0 6px; white-space: nowrap; }
+        .page-indicator { font-size: 0.9rem; opacity: 0.7; margin: 0 6px; white-space: nowrap; }
 
         .jump-container { margin-top: 25px; font-size: 0.8rem; }
         .jump-input {
-            background: #1e1e1e;
-            border: 1px solid #333;
-            color: white;
+            background: var(--block-bg);
+            border: 1px solid var(--block-border);
+            color: var(--text-color);
             padding: 5px;
             width: 70px;
             text-align: center;
@@ -58,7 +58,7 @@
             -moz-appearance: textfield;
         }
         .jump-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-        .jump-input:focus { border-color: #888; }
+        .jump-input:focus { border-color: var(--accent); }
     </style>
 </head>
 <body data-page="read">
@@ -68,7 +68,7 @@
     </header>
 
     <main class="comic-container" id="main-content">
-        <p style="text-align:center; color: #444;">[ LOADING DATA ]</p>
+        <p class="quiet">[ LOADING DATA ]</p>
     </main>
 
     <footer id="nav-footer">

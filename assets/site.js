@@ -7,12 +7,13 @@ const isPreview = new URLSearchParams(window.location.search).has('preview') && 
 
 // Saved value -> class on the body. Values without a class are the defaults.
 const SETTINGS = {
-    mode: { light: 'light-mode' },
     font: { serif: 'font-serif', sans: 'font-sans' },
     size: { small: 'size-small', large: 'size-large' }
 };
 
 function applySettings() {
+    // The palettes are in site.css
+    document.documentElement.dataset.palette = localStorage.getItem('reader-mode') || 'dark';
     for (const [name, classes] of Object.entries(SETTINGS)) {
         const saved = localStorage.getItem(`reader-${name}`);
         for (const [value, className] of Object.entries(classes)) {

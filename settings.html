@@ -24,10 +24,31 @@
     <main class="comic-container">
         <h1 class="page-title">Settings</h1>
         <div class="settings">
-            <label for="mode">Mode</label>
+            <label for="mode">Colors</label>
             <select id="mode">
                 <option value="dark">Dark</option>
                 <option value="light">Light</option>
+                <option value="midnight">Midnight</option>
+                <option value="slate">Slate</option>
+                <option value="lagoon">Lagoon</option>
+                <option value="forest">Forest</option>
+                <option value="terminal">Terminal</option>
+                <option value="radioactive">Radioactive</option>
+                <option value="plum">Plum</option>
+                <option value="rosewood">Rosewood</option>
+                <option value="vampire">Vampire</option>
+                <option value="mocha">Mocha</option>
+                <option value="halloween">Halloween</option>
+                <option value="christmas">Christmas</option>
+                <option value="hedgehog">Hedgehog</option>
+                <option value="slime">Slime</option>
+                <option value="cursed">Cursed</option>
+                <option value="lava">Lava</option>
+                <option value="vaporwave">Vaporwave</option>
+                <option value="outer-space">Outer space</option>
+                <option value="birthday">Birthday</option>
+                <option value="arcade">Arcade</option>
+                <option value="hazard">Hazard</option>
             </select>
             <label for="font">Font</label>
             <select id="font">
@@ -43,6 +64,7 @@
             </select>
         </div>
         <p class="text-block">This is how text in the comic will look.</p>
+        <div class="dialogue-box">This is how code blocks and <strong style="color: #dc322f">colored</strong> <strong style="color: #2aa198">text</strong> will look.</div>
     </main>
 
     <script src="assets/site.js"></script>
@@ -51,6 +73,7 @@
             const key = `reader-${select.id}`;
             const saved = localStorage.getItem(key);
             if (saved) select.value = saved;
+            if (select.selectedIndex < 0) select.selectedIndex = 0; // saved option no longer exists
             select.onchange = () => {
                 localStorage.setItem(key, select.value);
                 applySettings();
