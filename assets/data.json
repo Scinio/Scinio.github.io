@@ -4389,6 +4389,12 @@
         "type": "image",
         "value": "assets/media/item_1797792283939_557.gif"
       }
+    ],
+    "100": [
+      {
+        "type": "text",
+        "value": "test"
+      }
     ]
   }
 }
