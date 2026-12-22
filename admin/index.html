@@ -112,11 +112,12 @@
         #website section + section { margin-top: 40px; }
         #theme-list { margin: 0; padding: 0; list-style: none; }
         #theme-list li {
-            display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-bottom: 8px;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 58px; padding: 12px 16px; margin-bottom: 8px;
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-wrap: anywhere;
         }
+        #theme-list li.active { border-color: var(--text); }
+        #theme-list li > :first-child { flex: 1 1 140px; }
         #theme-list li span + span, .hint { color: var(--muted); font-size: 14px; }
-        #theme-list li span + span { flex: none; }
         .hint { margin: 0 0 16px; }
         #theme-name, .option select {
             height: var(--control); padding: 0 14px;
@@ -269,7 +270,9 @@
         let live = {};           // Pages as they are on GitHub
         const drafts = {};       // Pages opened here: { blocks, base }. base is the live version the draft started from
         const localUrls = {};    // Path -> local copy, for files the live site may not be serving yet
-        let borders = [];        // Border art themes as they are on GitHub. The site uses the first one
+        const urlFiles = new Map(); // Local copy -> its file, which the preview needs
+        let borders = [];        // Border art themes as they are on GitHub
+        let activeBorder = null; // Id of the theme the site uses, or null for blank
         let theme = { name: "", layers: [] }; // The new theme being made
         let view = "menu";
         let page = 1;
@@ -307,7 +310,8 @@
             const bytes = Uint8Array.from(atob(blob.content.replace(/\s/g, "")), c => c.charCodeAt(0));
             const data = JSON.parse(new TextDecoder().decode(bytes));
             if (!data.pages || typeof data.pages !== "object") throw new Error(`${DATA_PATH} has no pages`);
-            return { head, data, mediaSha: files.find(f => f.name === "media")?.sha };
+            const folders = Object.fromEntries(files.map(f => [`${f.path}/`, f.sha]));
+            return { head, data, folders };
         }
 
         function toBase64(file) {
@@ -343,8 +347,8 @@
         // the file entries to commit, or null to cancel. It runs again if another commit lands first.
         async function commitData(change, message) {
             for (let attempt = 1; ; attempt++) {
-                const { head, data, mediaSha } = await fetchLive();
-                const tree = await change(data, mediaSha);
+                const { head, data, folders } = await fetchLive();
+                const tree = await change(data, folders);
                 if (!tree) return false;
                 tree.push({ path: DATA_PATH, mode: "100644", type: "blob", content: JSON.stringify(data, null, 2) });
 
@@ -365,21 +369,21 @@
 
         const uploadEntries = uploads => uploads.map(u => ({ path: u.path, mode: "100644", type: "blob", sha: u.sha }));
 
-        // Finds the files a removed page used that no remaining page needs
-        async function unusedFiles(oldBlocks, pages, mediaSha) {
-            const used = new Set(Object.values(pages).flat().map(b => b.value));
-            const paths = oldBlocks.filter(b => isMedia(b) && b.value.startsWith(MEDIA_DIR) && !used.has(b.value)).map(b => b.value);
-            if (!paths.length || !mediaSha) return [];
+        // Returns entries that delete the old files in one folder, except those still used
+        async function deleteEntries(oldPaths, usedPaths, dir, folders) {
+            const used = new Set(usedPaths);
+            const paths = [...new Set(oldPaths)].filter(p => p?.startsWith(dir) && !used.has(p));
+            if (!paths.length || !folders[dir]) return [];
             // GitHub rejects the whole commit if asked to delete a file that does not exist
-            const existing = new Set((await api(`git/trees/${mediaSha}`)).tree.map(f => MEDIA_DIR + f.path));
-            return [...new Set(paths)].filter(p => existing.has(p));
+            const existing = new Set((await api(`git/trees/${folders[dir]}`)).tree.map(f => dir + f.path));
+            return paths.filter(p => existing.has(p)).map(path => ({ path, mode: "100644", type: "blob", sha: null }));
         }
 
         // Writes one page, its files, and data.json as a single commit. Empty blocks removes the page.
         // Every other page is taken from the newest live version, so it is never overwritten.
         async function publish(number, blocks, base) {
             let uploads = null;
-            const saved = await commitData(async (data, mediaSha) => {
+            const saved = await commitData(async (data, folders) => {
                 const current = data.pages[number] || [];
                 if (serialize(current) !== base) {
                     const ok = await ask(`Page ${number} was changed somewhere else after you opened it. Replace that version with yours?`, "Replace");
@@ -398,9 +402,9 @@
                     }));
                 } else {
                     delete data.pages[number];
-                    for (const path of await unusedFiles(current, data.pages, mediaSha)) {
-                        tree.push({ path, mode: "100644", type: "blob", sha: null });
-                    }
+                    const oldFiles = current.filter(isMedia).map(b => b.value);
+                    const usedFiles = Object.values(data.pages).flat().map(b => b.value);
+                    tree.push(...await deleteEntries(oldFiles, usedFiles, MEDIA_DIR, folders));
                 }
                 return tree;
             }, `${blocks.length ? "Save" : "Remove"} page ${number}`);
@@ -430,6 +434,30 @@
                 return uploadEntries(uploads);
             }, `Add border theme ${entry.name}`);
             finishUploads(uploads);
+            return entry;
+        }
+
+        // Until a default is picked, the site uses the first theme
+        const activeBorderOf = data => data.activeBorder === undefined ? data.borders?.[0]?.id ?? null : data.activeBorder;
+
+        // A null border means blank
+        function publishDefault(border) {
+            return commitData(data => {
+                if (border && !data.borders?.some(b => b.id === border.id)) throw new Error("that theme was removed somewhere else");
+                data.activeBorder = border ? border.id : null;
+                return [];
+            }, `Set border theme to ${border ? border.name : "blank"}`);
+        }
+
+        // Removes a theme and its images. Removing the default leaves the site blank.
+        function publishThemeRemoval(border) {
+            const filesOf = themes => themes.flatMap(b => b.layers).flatMap(l => [l.left, l.right]);
+            return commitData((data, folders) => {
+                const active = activeBorderOf(data);
+                data.borders = (data.borders || []).filter(b => b.id !== border.id);
+                data.activeBorder = active === border.id ? null : active;
+                return deleteEntries(filesOf([border]), filesOf(data.borders), BORDER_DIR, folders);
+            }, `Remove border theme ${border.name}`);
         }
 
         /* ---------- Pages and drafts ---------- */
@@ -458,6 +486,7 @@
         function setLive(data) {
             live = data.pages;
             borders = data.borders || [];
+            activeBorder = activeBorderOf(data);
         }
 
         function showView(name) {
@@ -572,6 +601,13 @@
             return wrap;
         }
 
+        function dropLocalFile(block) {
+            if (!block.url) return;
+            URL.revokeObjectURL(block.url);
+            urlFiles.delete(block.url);
+            Object.assign(block, { file: null, url: null });
+        }
+
         // Fills content with a file picker for block. word is "image" or "video", and zone accepts dropped files.
         function setUpMedia({ block, word, zone, head, content, prompt, onChange }) {
             const input = el("input", { type: "file", accept: `${word}/*`, hidden: true });
@@ -605,8 +641,9 @@
                     const size = Math.ceil(file.size / 1024 / 1024 * 10) / 10; // Round up so it never reads as 25
                     return setStatus(`${file.name} is ${size} MiB. The limit is 25 MiB.`, true);
                 }
-                if (block.url) URL.revokeObjectURL(block.url);
+                dropLocalFile(block);
                 Object.assign(block, { file, url: URL.createObjectURL(file) });
+                urlFiles.set(block.url, file);
                 draw();
                 onChange();
             }
@@ -706,13 +743,49 @@
         }
 
         function renderWebsite() {
-            $("theme-list").replaceChildren(...borders.map((border, i) =>
-                el("li", {}, el("span", { textContent: border.name }), ...(i === 0 ? [el("span", { textContent: "In use" })] : []))));
-            if (!borders.length) $("theme-list").append(el("li", { textContent: "No themes yet. The first one you add is used on the site." }));
+            $("theme-list").replaceChildren(createThemeRow(null), ...borders.map(createThemeRow));
             $("theme-name").value = theme.name;
             $("art-cards").replaceChildren(...theme.layers.map(createArtCard));
             $("art-empty").hidden = theme.layers.length > 0;
             showThemeState();
+        }
+
+        // A null border is the blank option
+        function createThemeRow(border) {
+            const name = border ? border.name : "Blank (no border art)";
+            const isActive = activeBorder === (border ? border.id : null);
+            const row = el("li", { className: isActive ? "active" : "" }, el("span", { textContent: name }));
+            const addButton = (textContent, onclick, extraClass = "") => {
+                const button = el("button", { type: "button", className: `small ${extraClass}`, textContent, onclick });
+                button.setAttribute("aria-label", `${textContent}: ${name}`);
+                row.append(button);
+            };
+
+            if (isActive) row.append(el("span", { textContent: "Default" }));
+            else addButton("Set as default", () => commitTheme(() => publishDefault(border), `${name} is now the default. The live site will update shortly.`));
+            if (border) {
+                addButton("Preview", () => openPreview(border, `Preview of ${name}`));
+                addButton("Remove", async () => {
+                    const effect = isActive ? " It is the default, so the live site will have no border art until you pick another." : "";
+                    if (!await ask(`Remove ${name} and its images?${effect}`, "Remove", true)) return;
+                    commitTheme(() => publishThemeRemoval(border), `${name} removed.${isActive ? " The live site will update shortly." : ""}`);
+                }, "danger");
+            }
+            return row;
+        }
+
+        async function commitTheme(publishChange, doneText) {
+            setBusy(true);
+            setStatus("Saving");
+            try {
+                await publishChange();
+                renderWebsite();
+                setStatus(doneText);
+            } catch (err) {
+                setStatus(`Not saved: ${err.message}`, true);
+            } finally {
+                setBusy(false);
+            }
         }
 
         function createArtCard(layer) {
@@ -758,8 +831,7 @@
                 onChange: () => { clear.hidden = !optional; showThemeState(); }
             });
             clear.onclick = () => {
-                URL.revokeObjectURL(slot.url);
-                Object.assign(slot, { file: null, url: null });
+                dropLocalFile(slot);
                 label.textContent = name;
                 clear.hidden = true;
                 draw();
@@ -775,15 +847,15 @@
             }
             if (!theme.layers.length) return setStatus("Add at least one piece of art first", true);
             if (theme.layers.some(l => !isFilled(l.left))) return setStatus("Every piece of art needs a left side image", true);
-            if (!borders.length && !await ask("This is the first theme, so it will show on the live site. Save it?", "Save")) return;
 
             setBusy(true);
             try {
-                await publishTheme();
-                const { name } = theme;
+                const saved = await publishTheme();
                 theme = { name: "", layers: [] };
                 renderWebsite();
-                setStatus(`${name.trim()} saved.${borders.length === 1 ? " The live site will update shortly." : ""}`);
+                setStatus(activeBorder === saved.id
+                    ? `${saved.name} saved as the default. The live site will update shortly.`
+                    : `${saved.name} saved. Set it as default to show it on the site.`);
             } catch (err) {
                 setStatus(`Not saved: ${err.message}`, true);
             } finally {
@@ -792,29 +864,41 @@
         }
 
         function previewTheme() {
+            if (!theme.layers.length) return setStatus("The new theme has no art yet. To see a saved theme, use its own Preview button.", true);
             const layers = theme.layers.filter(l => isFilled(l.left));
             if (!layers.length) return setStatus("Add a left side image to preview", true);
             openPreview({ layers: layers.map(l => ({ ...l, left: l.left.url, right: l.right.url })) }, "Preview of new theme");
         }
 
-        // The theme in use, with local copies of files the live site may not be serving yet
-        function currentBorder() {
-            const layers = borders[0]?.layers.map(l => ({ ...l, left: localUrls[l.left] || l.left, right: localUrls[l.right] || l.right }));
-            return layers && { layers };
-        }
+        // The preview is the real reader page, given this page's unsaved contents.
+        // It gets them by message once it says it is ready, which also works when opened from a local file.
+        let previewContents = null;
+        let previewTimer;
 
-        // The preview is the real reader page, given this page's unsaved contents
         function openPreview(border, label) {
+            // Files the live site may not be serving yet are sent along
+            const source = value => urlFiles.get(localUrls[value] || value) || value;
             const pages = { ...live, [page]: filled(draft().blocks) };
             for (const number in pages) {
-                pages[number] = pages[number].map(b => ({ type: b.type, value: b.url || localUrls[b.value] || b.value }));
+                pages[number] = pages[number].map(b => ({ type: b.type, value: source(b.url || b.value) }));
             }
-            const frame = $("preview-frame");
+            const layers = border?.layers.map(l => ({ ...l, left: source(l.left), right: source(l.right) }));
+            previewContents = { pages, page, border: layers && { layers } };
             $("preview-label").textContent = label;
-            frame.onload = () => frame.contentWindow.showPreview?.(pages, page, border);
-            frame.src = "../?preview=1";
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(() => {
+                $("preview-label").textContent = "The preview could not load. Open the admin panel on the live site and try again.";
+            }, 8000);
+            $("preview-frame").src = "../index.html?preview=1";
             $("preview").showModal();
         }
+
+        window.addEventListener("message", event => {
+            const frame = $("preview-frame").contentWindow;
+            if (event.source !== frame || event.data !== "preview-ready" || !previewContents) return;
+            clearTimeout(previewTimer);
+            frame.postMessage(previewContents, location.protocol === "file:" ? "*" : location.origin);
+        });
 
         /* ---------- Controls ---------- */
 
@@ -892,12 +976,13 @@
             };
         });
 
-        $("preview-button").onclick = () => openPreview(currentBorder(), `Preview of page ${page}`);
+        $("preview-button").onclick = () => openPreview(borders.find(b => b.id === activeBorder), `Preview of page ${page}`);
         $("remove-button").onclick = removePage;
         $("save-button").onclick = savePage;
         $("preview-close").onclick = () => $("preview").close();
         $("preview").onclose = () => {
-            $("preview-frame").onload = null;
+            clearTimeout(previewTimer);
+            previewContents = null;
             $("preview-frame").src = "about:blank";
         };
 

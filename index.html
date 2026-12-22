@@ -461,11 +461,21 @@
             jump.max = last;
             jump.disabled = false;
         }
-        // Called by the admin panel, which opens this page in a frame with ?preview=1
-        function showPreview(previewPages, number, border) {
-            pages = previewPages;
+        // The admin panel opens this page in a frame with ?preview=1 and sends the contents as a message.
+        // Files that are not on the site yet arrive as Blobs.
+        function receivePreview(event) {
+            const isTrusted = event.origin === location.origin || location.protocol === 'file:';
+            if (event.source !== window.parent || !isTrusted) return;
+            const toUrl = value => value instanceof Blob ? URL.createObjectURL(value) : value;
+            const { border, page } = event.data;
+            pages = event.data.pages;
+            for (const block of Object.values(pages).flat()) block.value = toUrl(block.value);
+            for (const layer of border?.layers || []) {
+                layer.left = toUrl(layer.left);
+                layer.right = toUrl(layer.right);
+            }
             showBorder(border);
-            showPage(number);
+            showPage(page);
         }
 
         async function loadComic() {
@@ -477,14 +487,18 @@
                     event.preventDefault();
                     openPage(Number(link.dataset.page));
                 });
+                window.addEventListener('message', receivePreview);
+                window.parent.postMessage('preview-ready', '*');
                 return;
             }
             try {
                 const res = await fetch(`assets/data.json?t=${Date.now()}`);
                 const data = await res.json();
                 pages = data.pages;
-                // The first theme added is the one in use
-                showBorder(data.borders?.[0]);
+                // activeBorder is a theme id, or null for blank. Until one is picked, the first theme is used.
+                showBorder(data.activeBorder === undefined
+                    ? data.borders?.[0]
+                    : data.borders?.find(b => b.id === data.activeBorder));
                 showPage(clampPage(parseInt(urlParams.get('p'), 10)));
             } catch (err) {
                 document.getElementById('main-content').innerHTML = "<p style='text-align:center;'>[ ERROR LOADING ]</p>";
