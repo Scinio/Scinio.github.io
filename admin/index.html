@@ -47,6 +47,10 @@
         }
         #login p { margin: 0; min-height: 1.5em; color: var(--danger); }
 
+        /* Menu */
+        #menu { max-width: 380px; margin: 20vh auto 0; padding: 0 20px; display: grid; gap: 12px; }
+        #menu button { height: 72px; font-size: 18px; font-weight: 600; }
+
         /* Top bar */
         header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); padding: 16px 20px; }
         .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
@@ -63,18 +67,18 @@
         .pager input { width: 96px; padding: 0 12px; background: transparent; text-align: center; }
         .actions, .adders { display: flex; gap: 8px; }
         .adders { justify-content: center; margin-top: 16px; }
-        #status { margin: 12px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
-        #status.error { color: var(--danger); }
+        .status { margin: 12px 0 0; text-align: center; font-size: 14px; color: var(--muted); }
+        .status.error { color: var(--danger); }
 
         /* Elements */
         main { max-width: 800px; margin: 0 auto; padding: 24px 20px 120px; }
-        #empty { text-align: center; color: var(--muted); margin: 48px 0; }
+        #empty, #art-empty { text-align: center; color: var(--muted); margin: 48px 0; }
         .card {
             display: flex; margin-bottom: 16px; overflow: hidden;
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
         }
         .card.dragging { border-color: var(--text); opacity: 0.75; }
-        .card.file-over { border-color: var(--text); background: var(--raised); }
+        .card.file-over, .slot.file-over .drop { border-color: var(--text); background: var(--raised); }
         .handle {
             flex: none; width: 36px; height: auto; padding: 0; cursor: grab; touch-action: none;
             display: grid; place-items: center; color: var(--muted);
@@ -103,6 +107,28 @@
         .media { display: block; max-width: 100%; max-height: 360px; margin: 0 auto; border-radius: 3px; }
         .note { margin: 0; padding: 24px 0; text-align: center; color: var(--muted); overflow-wrap: anywhere; }
 
+        /* Border art themes */
+        #website h2 { margin: 0 0 12px; font-size: 18px; }
+        #website section + section { margin-top: 40px; }
+        #theme-list { margin: 0; padding: 0; list-style: none; }
+        #theme-list li {
+            display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; margin-bottom: 8px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow-wrap: anywhere;
+        }
+        #theme-list li span + span, .hint { color: var(--muted); font-size: 14px; }
+        #theme-list li span + span { flex: none; }
+        .hint { margin: 0 0 16px; }
+        #theme-name, .option select {
+            height: var(--control); padding: 0 14px;
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+        }
+        #theme-name { display: block; width: 100%; margin: 4px 0 16px; }
+        .option { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .option select { font: inherit; color: inherit; background: var(--bg); }
+        .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .slot { min-width: 0; }
+        .slot .card-head { min-height: 32px; }
+
         /* Dialogs */
         dialog { color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
         dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
@@ -118,8 +144,13 @@
         @media (max-width: 640px) {
             header { padding: 12px; }
             button { padding: 0 12px; }
-            .pager, .actions { width: 100%; }
-            .actions button, .adders button { flex: 1; padding: 0 4px; }
+            /* The pager gets its own row, and Menu shares a row with the actions */
+            .pager { width: 100%; order: -1; }
+            .actions { display: contents; }
+            .actions[inert] button { opacity: 0.5; }
+            .slots { grid-template-columns: 1fr; }
+            .bar { gap: 8px; }
+            .bar > button, .actions button, .adders button { flex: 1; padding: 0 4px; }
             #page-label, .pager input { flex: 1; min-width: 0; padding: 0 4px; }
             #page-label { flex: none; min-width: 84px; font-size: 16px; }
             .pager button { width: 40px; }
@@ -138,9 +169,15 @@
         <p id="login-error" role="alert"></p>
     </form>
 
-    <div id="editor" hidden>
+    <div id="menu" class="view" hidden>
+        <button type="button" id="open-editor">Edit page</button>
+        <button type="button" id="open-website">Edit website</button>
+    </div>
+
+    <div id="editor" class="view" hidden>
         <header>
             <div class="bar">
+                <button type="button" data-menu data-lock>Menu</button>
                 <div class="pager" data-lock>
                     <div id="page-label" aria-live="polite"></div>
                     <button type="button" id="prev" aria-label="Previous page">
@@ -164,11 +201,42 @@
                 <button type="button" data-add="dialogue">Code block</button>
                 <button type="button" data-add="video">Video</button>
             </div>
-            <p id="status" role="status"></p>
+            <p class="status" role="status"></p>
         </header>
         <main data-lock>
             <p id="empty">This page is blank.</p>
             <div id="cards"></div>
+        </main>
+    </div>
+
+    <div id="website" class="view" hidden>
+        <header>
+            <div class="bar">
+                <button type="button" data-menu data-lock>Menu</button>
+                <div class="actions" data-lock>
+                    <button type="button" id="theme-preview">Preview</button>
+                    <button type="button" id="theme-save" class="primary">Save theme</button>
+                </div>
+            </div>
+            <div class="adders" data-lock>
+                <button type="button" data-add-art="loop">Looping art</button>
+                <button type="button" data-add-art="static">Static art</button>
+            </div>
+            <p class="status" role="status"></p>
+        </header>
+        <main data-lock>
+            <section>
+                <h2>Border art themes</h2>
+                <ul id="theme-list"></ul>
+            </section>
+            <section>
+                <h2>New theme</h2>
+                <label for="theme-name">Name</label>
+                <input id="theme-name" autocomplete="off" maxlength="60">
+                <p class="hint">Make every image 1000 px wide: 2000 px tall for looping art, up to 1500 px tall for static art. The top item in the list is drawn in front.</p>
+                <p id="art-empty">Add looping or static art to start.</p>
+                <div id="art-cards"></div>
+            </section>
         </main>
     </div>
 
@@ -190,6 +258,7 @@
         const BRANCH = "main";
         const DATA_PATH = "assets/data.json";
         const MEDIA_DIR = "assets/media/";
+        const BORDER_DIR = "assets/borders/";
         const MAX_PAGE = 999;
         const MAX_UPLOAD_BYTES = 25 * 1024 * 1024; // 25 MiB, the per-file limit on Cloudflare Pages
         const NAMES = { image: "Image", text: "Text box", dialogue: "Code block", video: "Video" };
@@ -200,6 +269,9 @@
         let live = {};           // Pages as they are on GitHub
         const drafts = {};       // Pages opened here: { blocks, base }. base is the live version the draft started from
         const localUrls = {};    // Path -> local copy, for files the live site may not be serving yet
+        let borders = [];        // Border art themes as they are on GitHub. The site uses the first one
+        let theme = { name: "", layers: [] }; // The new theme being made
+        let view = "menu";
         let page = 1;
         let busy = false;
 
@@ -247,17 +319,51 @@
             });
         }
 
-        async function uploadFiles(blocks) {
+        async function uploadFiles(blocks, prefix) {
             const waiting = blocks.filter(b => b.file);
             const uploads = [];
             for (const [i, block] of waiting.entries()) {
                 setStatus(`Uploading file ${i + 1} of ${waiting.length}`);
                 const { sha } = await api("git/blobs", { content: await toBase64(block.file), encoding: "base64" });
                 const name = block.file.name.replace(/[^\w.-]+/g, "_");
-                uploads.push({ block, sha, path: `${MEDIA_DIR}item_${Date.now()}_${i}_${name}` });
+                uploads.push({ block, sha, path: `${prefix}_${Date.now()}_${i}_${name}` });
             }
             return uploads;
         }
+
+        // Points uploaded blocks at their new paths, keeping the local copies for display
+        function finishUploads(uploads) {
+            for (const u of uploads) {
+                localUrls[u.path] = u.block.url;
+                Object.assign(u.block, { value: u.path, file: null, url: null });
+            }
+        }
+
+        // Commits data.json together with any files. change() edits the newest live data and returns
+        // the file entries to commit, or null to cancel. It runs again if another commit lands first.
+        async function commitData(change, message) {
+            for (let attempt = 1; ; attempt++) {
+                const { head, data, mediaSha } = await fetchLive();
+                const tree = await change(data, mediaSha);
+                if (!tree) return false;
+                tree.push({ path: DATA_PATH, mode: "100644", type: "blob", content: JSON.stringify(data, null, 2) });
+
+                const parent = await api(`git/commits/${head}`);
+                const newTree = await api("git/trees", { base_tree: parent.tree.sha, tree });
+                const commit = await api("git/commits", { message, tree: newTree.sha, parents: [head] });
+                try {
+                    await api(`git/refs/heads/${BRANCH}`, { sha: commit.sha }, "PATCH");
+                } catch (err) {
+                    // Another commit landed first: start again from the newest version
+                    if ((err.status === 422 || err.status === 409) && attempt < 3) continue;
+                    throw err;
+                }
+                setLive(data);
+                return true;
+            }
+        }
+
+        const uploadEntries = uploads => uploads.map(u => ({ path: u.path, mode: "100644", type: "blob", sha: u.sha }));
 
         // Finds the files a removed page used that no remaining page needs
         async function unusedFiles(oldBlocks, pages, mediaSha) {
@@ -273,18 +379,17 @@
         // Every other page is taken from the newest live version, so it is never overwritten.
         async function publish(number, blocks, base) {
             let uploads = null;
-            for (let attempt = 1; ; attempt++) {
-                const { head, data, mediaSha } = await fetchLive();
+            const saved = await commitData(async (data, mediaSha) => {
                 const current = data.pages[number] || [];
                 if (serialize(current) !== base) {
                     const ok = await ask(`Page ${number} was changed somewhere else after you opened it. Replace that version with yours?`, "Replace");
-                    if (!ok) return false;
+                    if (!ok) return null;
                     base = serialize(current);
                 }
 
-                uploads ??= await uploadFiles(blocks);
+                uploads ??= await uploadFiles(blocks, `${MEDIA_DIR}item`);
                 setStatus(blocks.length ? "Saving" : "Removing");
-                const tree = uploads.map(u => ({ path: u.path, mode: "100644", type: "blob", sha: u.sha }));
+                const tree = uploadEntries(uploads);
 
                 if (blocks.length) {
                     data.pages[number] = blocks.map(b => ({
@@ -297,30 +402,34 @@
                         tree.push({ path, mode: "100644", type: "blob", sha: null });
                     }
                 }
-                tree.push({ path: DATA_PATH, mode: "100644", type: "blob", content: JSON.stringify(data, null, 2) });
+                return tree;
+            }, `${blocks.length ? "Save" : "Remove"} page ${number}`);
+            if (saved) finishUploads(uploads);
+            return saved;
+        }
 
-                const parent = await api(`git/commits/${head}`);
-                const newTree = await api("git/trees", { base_tree: parent.tree.sha, tree });
-                const commit = await api("git/commits", {
-                    message: `${blocks.length ? "Save" : "Remove"} page ${number}`,
-                    tree: newTree.sha,
-                    parents: [head]
-                });
-                try {
-                    await api(`git/refs/heads/${BRANCH}`, { sha: commit.sha }, "PATCH");
-                } catch (err) {
-                    // Another commit landed first: start again from the newest version
-                    if ((err.status === 422 || err.status === 409) && attempt < 3) continue;
-                    throw err;
-                }
-
-                for (const u of uploads) {
-                    localUrls[u.path] = u.block.url;
-                    Object.assign(u.block, { value: u.path, file: null, url: null });
-                }
-                live = data.pages;
-                return true;
-            }
+        // Adds the new theme after the existing ones, as a single commit with its images
+        async function publishTheme() {
+            const id = `border_${Date.now()}`;
+            const slots = theme.layers.flatMap(l => [l.left, l.right]);
+            const uploads = await uploadFiles(slots, `${BORDER_DIR}${id}`);
+            const pathOf = slot => uploads.find(u => u.block === slot)?.path ?? null;
+            const entry = {
+                id,
+                name: theme.name.trim(),
+                layers: theme.layers.map(l => ({
+                    type: l.type,
+                    ...(l.type === "loop" ? { speed: l.speed } : { position: l.position }),
+                    left: pathOf(l.left),
+                    right: pathOf(l.right) // null mirrors the left image
+                }))
+            };
+            setStatus("Saving");
+            await commitData(data => {
+                data.borders = [...(data.borders || []), entry];
+                return uploadEntries(uploads);
+            }, `Add border theme ${entry.name}`);
+            finishUploads(uploads);
         }
 
         /* ---------- Pages and drafts ---------- */
@@ -346,9 +455,21 @@
             window.scrollTo(0, 0);
         }
 
+        function setLive(data) {
+            live = data.pages;
+            borders = data.borders || [];
+        }
+
+        function showView(name) {
+            view = name;
+            document.querySelectorAll(".view").forEach(node => { node.hidden = node.id !== name; });
+            window.scrollTo(0, 0);
+        }
+
         function setStatus(text, isError = false) {
-            $("status").textContent = text;
-            $("status").classList.toggle("error", isError);
+            const status = document.querySelector(`#${view} .status`);
+            status.textContent = text;
+            status.classList.toggle("error", isError);
         }
 
         function showState() {
@@ -386,6 +507,24 @@
 
         function createCard(block) {
             const name = NAMES[block.type];
+            const { card, head, content } = createFrame(block, name, () => isFilled(block), () => {
+                draft().blocks = [...$("cards").children].map(node => node.block);
+                $("empty").hidden = draft().blocks.length > 0;
+                showState();
+            });
+            if (isMedia(block)) {
+                setUpMedia({
+                    block, word: block.type, zone: card, head, content, onChange: showState,
+                    prompt: `Drop ${block.type === "image" ? "an image" : "a video"} here, or click to browse`
+                });
+            } else {
+                content.append(createTextField(block, name));
+            }
+            return card;
+        }
+
+        // A card with a drag handle and a Delete button. onChange runs after it is moved or deleted.
+        function createFrame(block, name, needsConfirm, onChange) {
             const handle = el("button", { type: "button", className: "handle", title: "Drag to reorder" });
             handle.setAttribute("aria-label", `Move ${name.toLowerCase()}. Drag, or use the up and down arrow keys.`);
             handle.innerHTML = '<svg width="14" height="26" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="2"/><circle cx="11" cy="3" r="2"/><circle cx="3" cy="13" r="2"/><circle cx="11" cy="13" r="2"/><circle cx="3" cy="23" r="2"/><circle cx="11" cy="23" r="2"/></svg>';
@@ -395,20 +534,15 @@
             const card = el("section", { className: "card" }, handle, el("div", { className: "card-body" }, head, content));
             card.block = block;
 
-            if (isMedia(block)) setUpMedia(card, head, content);
-            else content.append(createTextField(block, name));
-
             const remove = el("button", { type: "button", className: "small", textContent: "Delete" });
             remove.onclick = async () => {
-                if (isFilled(block) && !await ask(`Delete this ${name.toLowerCase()}?`, "Delete", true)) return;
-                draft().blocks.splice(draft().blocks.indexOf(block), 1);
+                if (needsConfirm() && !await ask(`Delete this ${name.toLowerCase()}?`, "Delete", true)) return;
                 card.remove();
-                $("empty").hidden = draft().blocks.length > 0;
-                showState();
+                onChange();
             };
             head.append(remove);
 
-            handle.onpointerdown = event => startReorder(event, card);
+            handle.onpointerdown = event => startReorder(event, card, onChange);
             handle.onkeydown = event => {
                 const up = event.key === "ArrowUp";
                 if (!up && event.key !== "ArrowDown") return;
@@ -418,9 +552,9 @@
                 // Move the neighbour rather than this card, so the handle keeps focus
                 up ? card.after(other) : card.before(other);
                 card.scrollIntoView({ block: "nearest" });
-                saveOrder();
+                onChange();
             };
-            return card;
+            return { card, head, content };
         }
 
         function createTextField(block, name) {
@@ -438,20 +572,16 @@
             return wrap;
         }
 
-        function setUpMedia(card, head, content) {
-            const { block } = card;
-            const word = block.type;
+        // Fills content with a file picker for block. word is "image" or "video", and zone accepts dropped files.
+        function setUpMedia({ block, word, zone, head, content, prompt, onChange }) {
             const input = el("input", { type: "file", accept: `${word}/*`, hidden: true });
             const replace = el("button", { type: "button", className: "small", textContent: "Replace" });
-            head.append(replace, input);
+            head.querySelector("span").after(replace, input);
 
             function draw() {
                 replace.hidden = !isFilled(block);
                 if (!isFilled(block)) {
-                    const drop = el("button", {
-                        type: "button", className: "drop",
-                        textContent: `Drop ${word === "image" ? "an image" : "a video"} here, or click to browse`
-                    });
+                    const drop = el("button", { type: "button", className: "drop", textContent: prompt });
                     drop.onclick = () => input.click();
                     content.replaceChildren(drop);
                     return;
@@ -478,26 +608,22 @@
                 if (block.url) URL.revokeObjectURL(block.url);
                 Object.assign(block, { file, url: URL.createObjectURL(file) });
                 draw();
-                showState();
+                onChange();
             }
 
             replace.onclick = () => input.click();
             input.onchange = () => { accept(input.files[0]); input.value = ""; };
-            card.ondragover = () => card.classList.add("file-over");
-            card.ondragleave = event => { if (!card.contains(event.relatedTarget)) card.classList.remove("file-over"); };
-            card.ondrop = event => {
-                card.classList.remove("file-over");
+            zone.ondragover = () => zone.classList.add("file-over");
+            zone.ondragleave = event => { if (!zone.contains(event.relatedTarget)) zone.classList.remove("file-over"); };
+            zone.ondrop = event => {
+                zone.classList.remove("file-over");
                 accept(event.dataTransfer.files[0]);
             };
             draw();
+            return draw;
         }
 
-        function saveOrder() {
-            draft().blocks = [...$("cards").children].map(card => card.block);
-            showState();
-        }
-
-        function startReorder(event, card) {
+        function startReorder(event, card, onChange) {
             if (event.button !== 0 || busy) return;
             let y = event.clientY;
             let frame;
@@ -508,7 +634,7 @@
 
             const step = () => {
                 // Scroll when the pointer is near the top or bottom of the visible area
-                const top = document.querySelector("header").getBoundingClientRect().bottom + 40;
+                const top = card.closest(".view").querySelector("header").getBoundingClientRect().bottom + 40;
                 const bottom = window.innerHeight - 60;
                 if (y < top) window.scrollBy(0, Math.max(-24, (y - top) / 4));
                 if (y > bottom) window.scrollBy(0, Math.min(24, (y - bottom) / 4));
@@ -524,7 +650,7 @@
                 events.abort();
                 card.classList.remove("dragging");
                 document.body.classList.remove("reordering");
-                saveOrder();
+                onChange();
             };
             window.addEventListener("pointermove", e => { y = e.clientY; }, options);
             window.addEventListener("pointerup", stop, options);
@@ -571,15 +697,121 @@
             render();
         }
 
+        /* ---------- Border art themes ---------- */
+
+        const isThemeStarted = () => Boolean(theme.name.trim() || theme.layers.length);
+
+        function showThemeState() {
+            setStatus(isThemeStarted() ? "Theme not saved" : "");
+        }
+
+        function renderWebsite() {
+            $("theme-list").replaceChildren(...borders.map((border, i) =>
+                el("li", {}, el("span", { textContent: border.name }), ...(i === 0 ? [el("span", { textContent: "In use" })] : []))));
+            if (!borders.length) $("theme-list").append(el("li", { textContent: "No themes yet. The first one you add is used on the site." }));
+            $("theme-name").value = theme.name;
+            $("art-cards").replaceChildren(...theme.layers.map(createArtCard));
+            $("art-empty").hidden = theme.layers.length > 0;
+            showThemeState();
+        }
+
+        function createArtCard(layer) {
+            const isLoop = layer.type === "loop";
+            const hasArt = () => isFilled(layer.left) || isFilled(layer.right);
+            const { card, content } = createFrame(layer, isLoop ? "Looping art" : "Static art", hasArt, () => {
+                theme.layers = [...$("art-cards").children].map(node => node.block);
+                $("art-empty").hidden = theme.layers.length > 0;
+                showThemeState();
+            });
+
+            const key = isLoop ? "speed" : "position";
+            const choices = isLoop
+                ? { slow: "Slow (far away)", medium: "Medium", fast: "Fast (close up)" }
+                : { top: "Top of screen", middle: "Middle of screen", bottom: "Bottom of screen" };
+            const select = el("select", {}, ...Object.entries(choices).map(([value, textContent]) => el("option", { value, textContent })));
+            select.value = layer[key];
+            select.onchange = () => { layer[key] = select.value; };
+
+            content.append(
+                el("label", { className: "option" }, isLoop ? "Scroll speed" : "Position", select),
+                el("div", { className: "slots" },
+                    createSlot(layer.left, "Left side", "Drop an image here, or click to browse"),
+                    createSlot(layer.right, "Right side", "Optional. If empty, the left image is mirrored.", true))
+            );
+            return card;
+        }
+
+        function createSlot(slot, name, prompt, optional = false) {
+            const label = el("span", { textContent: name });
+            const head = el("div", { className: "card-head" }, label);
+            const content = el("div");
+            const zone = el("div", { className: "slot" }, head, content);
+            const clear = el("button", { type: "button", className: "small", textContent: "Clear", hidden: !optional || !isFilled(slot) });
+            head.append(clear);
+
+            // Load events do not bubble, so catch them on the way down
+            content.addEventListener("load", event => {
+                label.textContent = `${name}, ${event.target.naturalWidth} × ${event.target.naturalHeight}`;
+            }, true);
+            const draw = setUpMedia({
+                block: slot, word: "image", zone, head, content, prompt,
+                onChange: () => { clear.hidden = !optional; showThemeState(); }
+            });
+            clear.onclick = () => {
+                URL.revokeObjectURL(slot.url);
+                Object.assign(slot, { file: null, url: null });
+                label.textContent = name;
+                clear.hidden = true;
+                draw();
+                showThemeState();
+            };
+            return zone;
+        }
+
+        async function saveTheme() {
+            if (!theme.name.trim()) {
+                $("theme-name").focus();
+                return setStatus("Give the theme a name first", true);
+            }
+            if (!theme.layers.length) return setStatus("Add at least one piece of art first", true);
+            if (theme.layers.some(l => !isFilled(l.left))) return setStatus("Every piece of art needs a left side image", true);
+            if (!borders.length && !await ask("This is the first theme, so it will show on the live site. Save it?", "Save")) return;
+
+            setBusy(true);
+            try {
+                await publishTheme();
+                const { name } = theme;
+                theme = { name: "", layers: [] };
+                renderWebsite();
+                setStatus(`${name.trim()} saved.${borders.length === 1 ? " The live site will update shortly." : ""}`);
+            } catch (err) {
+                setStatus(`Not saved: ${err.message}`, true);
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        function previewTheme() {
+            const layers = theme.layers.filter(l => isFilled(l.left));
+            if (!layers.length) return setStatus("Add a left side image to preview", true);
+            openPreview({ layers: layers.map(l => ({ ...l, left: l.left.url, right: l.right.url })) }, "Preview of new theme");
+        }
+
+        // The theme in use, with local copies of files the live site may not be serving yet
+        function currentBorder() {
+            const layers = borders[0]?.layers.map(l => ({ ...l, left: localUrls[l.left] || l.left, right: localUrls[l.right] || l.right }));
+            return layers && { layers };
+        }
+
         // The preview is the real reader page, given this page's unsaved contents
-        function openPreview() {
+        function openPreview(border, label) {
             const pages = { ...live, [page]: filled(draft().blocks) };
             for (const number in pages) {
                 pages[number] = pages[number].map(b => ({ type: b.type, value: b.url || localUrls[b.value] || b.value }));
             }
             const frame = $("preview-frame");
-            $("preview-label").textContent = `Preview of page ${page}`;
-            frame.onload = () => frame.contentWindow.showPreview?.(pages, page);
+            $("preview-label").textContent = label;
+            frame.onload = () => frame.contentWindow.showPreview?.(pages, page, border);
             frame.src = "../?preview=1";
             $("preview").showModal();
         }
@@ -593,11 +825,11 @@
             $("login-button").disabled = true;
             $("login-error").textContent = "";
             try {
-                live = (await fetchLive()).data.pages;
+                setLive((await fetchLive()).data);
                 $("token").value = "";
                 $("login").hidden = true;
-                $("editor").hidden = false;
-                goTo(1);
+                openDraft(page);
+                showView("menu");
             } catch (err) {
                 // The editor stays closed, so an empty page can never be saved over the live site
                 token = "";
@@ -606,6 +838,29 @@
                 $("login-button").disabled = false;
             }
         };
+
+        // Unsaved pages and an unsaved theme stay in memory while the menu is open
+        document.querySelectorAll("[data-menu]").forEach(button => { button.onclick = () => showView("menu"); });
+        $("open-editor").onclick = () => { showView("editor"); render(); };
+        $("open-website").onclick = () => { showView("website"); renderWebsite(); };
+
+        $("theme-name").oninput = event => { theme.name = event.target.value; showThemeState(); };
+        $("theme-preview").onclick = previewTheme;
+        $("theme-save").onclick = saveTheme;
+        document.querySelectorAll("[data-add-art]").forEach(button => {
+            button.onclick = () => {
+                const type = button.dataset.addArt;
+                const slot = () => ({ value: "", file: null, url: null });
+                const layer = { type, left: slot(), right: slot(), ...(type === "loop" ? { speed: "medium" } : { position: "bottom" }) };
+                theme.layers.push(layer);
+                const card = createArtCard(layer);
+                $("art-cards").append(card);
+                $("art-empty").hidden = true;
+                card.scrollIntoView({ block: "center" });
+                card.querySelector(".drop").focus({ preventScroll: true });
+                showThemeState();
+            };
+        });
 
         $("prev").onclick = () => goTo(page - 1);
         $("next").onclick = () => goTo(page + 1);
@@ -637,7 +892,7 @@
             };
         });
 
-        $("preview-button").onclick = openPreview;
+        $("preview-button").onclick = () => openPreview(currentBorder(), `Preview of page ${page}`);
         $("remove-button").onclick = removePage;
         $("save-button").onclick = savePage;
         $("preview-close").onclick = () => $("preview").close();
@@ -650,7 +905,7 @@
         window.addEventListener("dragover", event => event.preventDefault());
         window.addEventListener("drop", event => event.preventDefault());
         window.addEventListener("beforeunload", event => {
-            if (busy || Object.values(drafts).some(isDirty)) event.preventDefault();
+            if (busy || isThemeStarted() || Object.values(drafts).some(isDirty)) event.preventDefault();
         });
     </script>
 </body>

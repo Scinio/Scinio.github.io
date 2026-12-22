@@ -49,6 +49,25 @@
             transition: background 0.3s, color 0.3s;
         }
 
+        /* BORDER ART: fills the space either side of the 800px column, or a 16px strip on small screens */
+        .border-side {
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            z-index: -1;
+            width: max(16px, calc(50% - 400px));
+            overflow: hidden;
+            pointer-events: none;
+        }
+        #border-left { left: 0; }
+        #border-right { right: 0; }
+        /* Pieces line up with the edge nearest the comic, so small screens crop the outer part */
+        .border-piece { position: absolute; }
+        #border-left .border-piece { right: 0; }
+        #border-right .border-piece { left: 0; }
+        .border-piece.loop { top: 0; background-repeat: repeat-y; will-change: transform; }
+        .border-piece.static { background-repeat: no-repeat; }
+
         /* TOP RIGHT THEME MENU */
         .theme-controls {
             position: fixed;
@@ -162,6 +181,9 @@
 </head>
 <body>
 
+    <div class="border-side" id="border-left" aria-hidden="true"></div>
+    <div class="border-side" id="border-right" aria-hidden="true"></div>
+
     <div class="theme-controls">
         <select id="mode-select" onchange="applyTheme()">
             <option value="dark">Dark</option>
@@ -225,6 +247,74 @@
 
         // Pick the logo from the address right away, so the old one doesn't flash while pages load
         showLogo(parseInt(urlParams.get('p'), 10));
+
+        // Border art. Looping pieces move at a fraction of the scroll speed, static ones stay put on the screen.
+        const BORDER_SPEEDS = { slow: 0.2, medium: 0.5, fast: 0.8 };
+        const BORDER_MIN_WIDTH = 160; // Below this, art is cropped instead of shrunk further
+        let borderPieces = [];
+
+        function showBorder(theme) {
+            borderPieces = [];
+            for (const side of ['left', 'right']) {
+                const container = document.getElementById(`border-${side}`);
+                container.replaceChildren();
+                // The first layer in the list is the front one, so it is added last
+                for (const layer of [...(theme?.layers || [])].reverse()) {
+                    const src = layer[side] || layer.left;
+                    const node = document.createElement('div');
+                    node.className = `border-piece ${layer.type}`;
+                    const piece = { node, layer, mirrored: side === 'right' && !layer.right, ratio: 0, height: 0 };
+                    const image = new Image();
+                    image.onload = () => {
+                        if (!image.naturalWidth) return;
+                        piece.ratio = image.naturalHeight / image.naturalWidth;
+                        node.style.backgroundImage = `url(${JSON.stringify(src)})`;
+                        layoutBorder();
+                    };
+                    image.src = src;
+                    container.append(node);
+                    borderPieces.push(piece);
+                }
+            }
+        }
+
+        function layoutBorder() {
+            const space = document.getElementById('border-left').getBoundingClientRect().width;
+            const width = Math.max(BORDER_MIN_WIDTH, Math.ceil(space));
+            for (const piece of borderPieces) {
+                if (!piece.ratio) continue;
+                const { node, layer } = piece;
+                // Whole pixels, so no hairline gaps show between repeats
+                const height = piece.height = Math.max(1, Math.round(width * piece.ratio));
+                node.style.width = `${width}px`;
+                node.style.backgroundSize = `${width}px ${height}px`;
+                if (layer.type === 'loop') {
+                    node.style.height = `calc(100% + ${height}px)`;
+                } else {
+                    node.style.height = `${height}px`;
+                    if (layer.position === 'top') node.style.top = 0;
+                    else if (layer.position === 'middle') node.style.top = `calc(50% - ${height / 2}px)`;
+                    else node.style.bottom = 0;
+                }
+            }
+            moveBorder();
+        }
+
+        function moveBorder() {
+            for (const { node, layer, mirrored, height } of borderPieces) {
+                if (!height) continue;
+                const flip = mirrored ? ' scaleX(-1)' : '';
+                if (layer.type !== 'loop') {
+                    node.style.transform = flip;
+                    continue;
+                }
+                const scrolled = Math.max(0, window.scrollY) * (BORDER_SPEEDS[layer.speed] ?? BORDER_SPEEDS.medium);
+                node.style.transform = `translateY(${-(scrolled % height)}px)${flip}`;
+            }
+        }
+
+        window.addEventListener('scroll', moveBorder, { passive: true });
+        new ResizeObserver(layoutBorder).observe(document.getElementById('border-left'));
 
         function applyTheme() {
             const mode = document.getElementById('mode-select').value;
@@ -372,8 +462,9 @@
             jump.disabled = false;
         }
         // Called by the admin panel, which opens this page in a frame with ?preview=1
-        function showPreview(previewPages, number) {
+        function showPreview(previewPages, number, border) {
             pages = previewPages;
+            showBorder(border);
             showPage(number);
         }
 
@@ -390,7 +481,10 @@
             }
             try {
                 const res = await fetch(`assets/data.json?t=${Date.now()}`);
-                pages = (await res.json()).pages;
+                const data = await res.json();
+                pages = data.pages;
+                // The first theme added is the one in use
+                showBorder(data.borders?.[0]);
                 showPage(clampPage(parseInt(urlParams.get('p'), 10)));
             } catch (err) {
                 document.getElementById('main-content').innerHTML = "<p style='text-align:center;'>[ ERROR LOADING ]</p>";
