@@ -17,7 +17,7 @@
         /* Keeps the logo off the border art when the column fills the screen */
         @media (max-width: 832px) { header { padding: 8px 16px 20px; } }
         /* News takes the left third. Small screens stack it below the panel instead. */
-        .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: start; padding-bottom: 60px; }
+        .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: start; }
         #news-section { grid-column: 1; grid-row: 1; }
         #intro { grid-column: 2; grid-row: 1; text-align: center; }
         @media (max-width: 640px) {
@@ -25,13 +25,27 @@
             #intro { grid-column: 1; }
             #news-section { grid-row: 2; }
         }
+        /* Links on the left, latest forum posts in the space beside them */
+        .more {
+            display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 32px; align-items: start;
+            margin-top: 32px; padding: 32px 0 60px; border-top: 1px solid var(--block-border);
+        }
+        @media (max-width: 640px) { .more { grid-template-columns: minmax(0, 1fr); gap: 48px; } }
+        .promo { display: block; margin-bottom: 32px; color: inherit; font-weight: bold; text-align: center; text-underline-offset: 4px; text-decoration-color: var(--accent); }
+        .promo:last-child { margin-bottom: 0; }
+        .promo img { margin-bottom: 10px; }
+        .forum-post { margin-bottom: 24px; overflow-wrap: anywhere; }
+        .forum-post a { color: inherit; font-weight: bold; text-decoration-color: var(--accent); }
+        .forum-post p { margin: 4px 0 0; }
+        .forum-post .byline { font-size: 0.9rem; opacity: 0.7; }
+        .forum-post .excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
         #snippet .content-block { margin-bottom: 0; }
         #snippet .text-block { margin: 20px 0; text-align: center; }
         h2 { font-size: 1.5rem; margin: 0 0 20px; padding-bottom: 8px; border-bottom: 1px solid var(--block-border); }
         .news-item { margin-bottom: 32px; }
         .news-item h3 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
         .news-item time { font-size: 0.9rem; opacity: 0.7; }
-        .news-item p { margin: 8px 0 0; font-size: var(--base-font-size); white-space: pre-wrap; overflow-wrap: anywhere; }
+        .news-item p { margin: 8px 0 0; font-size: var(--base-font-size); white-space: pre-wrap; overflow-wrap: anywhere; text-align: justify; hyphens: auto; }
     </style>
 </head>
 <body data-page="index">
@@ -40,19 +54,33 @@
         <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo">
     </header>
 
-    <main class="comic-container home">
-        <section id="intro">
-            <div id="snippet"></div>
-            <a class="text-link" href="read.html?p=1">Play</a>
-        </section>
+    <main class="comic-container">
+        <div class="home">
+            <section id="intro">
+                <div id="snippet"></div>
+                <a class="text-link" href="read.html?p=1">Play</a>
+            </section>
 
-        <section id="news-section">
-            <h2>News</h2>
-            <div id="news"></div>
-        </section>
+            <section id="news-section">
+                <h2>News</h2>
+                <div id="news"></div>
+            </section>
+        </div>
+
+        <div class="more">
+            <div>
+                <a class="promo" href="https://mspfa.com/?s=70147&amp;p=1"><img src="assets/media/MSPFA.gif" alt="">Read On MSPFA!</a>
+                <a class="promo" href="https://nomeadoisa.github.io/unofficialdacollection/index.html"><img src="assets/media/collection.gif" alt="">Download the Collection!</a>
+            </div>
+            <section>
+                <h2>Latest forum posts</h2>
+                <div id="forum-posts"></div>
+            </section>
+        </div>
     </main>
 
     <script src="assets/site.js"></script>
+    <script src="assets/forum-config.js"></script>
     <script>
         function createNewsItem(item) {
             const article = document.createElement('article');
@@ -69,11 +97,11 @@
             return article;
         }
 
-        function showNote(text) {
+        function showNote(id, text) {
             const note = document.createElement('p');
             note.className = 'quiet';
             note.textContent = text;
-            document.getElementById('news').replaceChildren(note);
+            document.getElementById(id).replaceChildren(note);
         }
 
         async function loadHome() {
@@ -85,12 +113,44 @@
                 document.getElementById('snippet').replaceChildren(...snippet.map(createBlock));
 
                 if (news.length) document.getElementById('news').replaceChildren(...news.map(createNewsItem));
-                else showNote('No news yet.');
+                else showNote('news', 'No news yet.');
             } catch (err) {
-                showNote('The news could not be loaded.');
+                showNote('news', 'The news could not be loaded.');
             }
         }
         loadHome();
+
+        // Anyone can write forum posts, so they only ever go in as text, never as HTML
+        function createForumPost(post) {
+            const article = document.createElement('article');
+            article.className = 'forum-post';
+            const title = document.createElement('a');
+            title.href = `forum.html#/thread/${post.thread.id}/last`;
+            title.textContent = post.thread.title;
+            const byline = document.createElement('p');
+            byline.className = 'byline';
+            const date = new Date(post.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' });
+            byline.textContent = `${post.author?.username ?? '[deleted]'} · ${date}`;
+            const excerpt = document.createElement('p');
+            excerpt.className = 'excerpt';
+            excerpt.textContent = post.body;
+            article.append(title, byline, excerpt);
+            return article;
+        }
+
+        async function loadForumPosts() {
+            try {
+                const query = 'select=body,created_at,author:profiles(username),thread:threads(id,title)&order=id.desc&limit=5';
+                const res = await fetch(`${FORUM_URL}/rest/v1/posts?${query}`, { headers: { apikey: FORUM_KEY } });
+                if (!res.ok) throw new Error(res.status);
+                const posts = await res.json();
+                if (posts.length) document.getElementById('forum-posts').replaceChildren(...posts.map(createForumPost));
+                else showNote('forum-posts', 'No posts yet.');
+            } catch (err) {
+                showNote('forum-posts', 'The forum posts could not be loaded.');
+            }
+        }
+        loadForumPosts();
     </script>
 </body>
 </html>

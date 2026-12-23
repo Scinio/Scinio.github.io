@@ -53,6 +53,11 @@
         /* Top bar */
         header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border); padding: 16px 20px; }
         .bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+        /* Menu joined to the page controls, with no space between */
+        .joined { display: flex; }
+        .joined > [data-menu] { border-right: 0; border-radius: var(--radius) 0 0 var(--radius); }
+        .joined > [data-menu]:focus-visible { outline-offset: -3px; }
+        .joined > .pager { border-radius: 0 var(--radius) var(--radius) 0; }
         .pager {
             display: flex; height: var(--control); overflow: hidden;
             background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -148,11 +153,13 @@
             button { padding: 0 12px; }
             /* The pager gets its own row, and Menu shares a row with the actions */
             .pager { width: 100%; order: -1; }
+            .joined { display: contents; }
+            .joined > [data-menu], .joined > .pager { border: 1px solid var(--border); border-radius: var(--radius); }
             .actions { display: contents; }
             .actions[inert] button { opacity: 0.5; }
             .slots { grid-template-columns: 1fr; }
             .bar { gap: 8px; }
-            .bar > button, .actions button, .adders button { flex: 1; padding: 0 4px; }
+            .bar [data-menu], .actions button, .adders button { flex: 1; padding: 0 4px; }
             #page-label, .pager input { flex: 1; min-width: 0; padding: 0 4px; }
             #page-label { flex: none; min-width: 84px; font-size: 16px; }
             .pager button { width: 40px; }
@@ -179,17 +186,19 @@
     <div id="editor" class="view" hidden>
         <header>
             <div class="bar">
-                <button type="button" data-menu data-lock>Menu</button>
-                <div class="pager" data-lock>
-                    <div id="page-label" aria-live="polite"></div>
-                    <button type="button" id="prev" aria-label="Previous page">
-                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg>
-                    </button>
-                    <button type="button" id="next" aria-label="Next page">
-                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg>
-                    </button>
-                    <input id="goto" inputmode="numeric" autocomplete="off" placeholder="Go to" aria-label="Go to page, 0 to 999">
-                    <button type="button" id="next-empty">Next empty</button>
+                <div class="joined">
+                    <button type="button" data-menu data-lock>Menu</button>
+                    <div class="pager" data-lock>
+                        <div id="page-label" aria-live="polite"></div>
+                        <button type="button" id="prev" aria-label="Previous page">
+                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4 6 9l5 5"/></svg>
+                        </button>
+                        <button type="button" id="next" aria-label="Next page">
+                            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 5 5-5 5"/></svg>
+                        </button>
+                        <input id="goto" inputmode="numeric" autocomplete="off" placeholder="Go to" aria-label="Go to page, 0 to 999">
+                        <button type="button" id="next-empty">Next empty</button>
+                    </div>
                 </div>
                 <div class="actions" data-lock>
                     <button type="button" id="preview-button">Preview</button>
