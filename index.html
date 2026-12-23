@@ -16,6 +16,10 @@
         .logo { aspect-ratio: 1890 / 413; object-fit: cover; object-position: 50% 40.24%; }
         /* Keeps the logo off the border art when the column fills the screen */
         @media (max-width: 832px) { header { padding: 8px 16px 20px; } }
+        /* One picture holds the digits 0 to 9 side by side, each 68x150. Every box shows one of them. */
+        #counter { display: flex; justify-content: center; gap: 12px; height: 150px; margin-bottom: 28px; }
+        #counter[hidden] { display: none; }
+        #counter span { width: 68px; background: url("assets/media/moecounter.png") calc(var(--digit) * 100% / 9) 0 / 1000% 100%; image-rendering: pixelated; }
         /* News takes the left third. Small screens stack it below the panel instead. */
         .home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 24px; align-items: start; }
         #news-section { grid-column: 1; grid-row: 1; }
@@ -55,6 +59,8 @@
     </header>
 
     <main class="comic-container">
+        <div id="counter" role="img" aria-label="Visitor counter"></div>
+
         <div class="home">
             <section id="intro">
                 <div id="snippet"></div>
@@ -119,6 +125,39 @@
             }
         }
         loadHome();
+
+        // Each browser is counted once. The number lives in the database, see supabase/visitor-counter.sql.
+        async function loadCounter() {
+            const counter = document.getElementById('counter');
+            try {
+                // Trying the site out on your own computer doesn't count
+                const isLocal = ['localhost', '127.0.0.1', ''].includes(location.hostname);
+                const isNew = !isLocal && !localStorage.getItem('counted');
+                const res = await fetch(`${FORUM_URL}/rest/v1/rpc/count_visitor`, {
+                    method: 'POST',
+                    headers: { apikey: FORUM_KEY, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ p_is_new: isNew })
+                });
+                if (!res.ok) throw new Error(res.status);
+                const visits = await res.json();
+                if (isNew) localStorage.setItem('counted', '1');
+                showCount(visits);
+            } catch (err) {
+                counter.hidden = true;
+            }
+        }
+
+        function showCount(visits) {
+            const counter = document.getElementById('counter');
+            counter.setAttribute('aria-label', `${visits} visitors`);
+            // Four digits, so it stops at 9999
+            counter.replaceChildren(...String(Math.min(visits, 9999)).padStart(4, '0').split('').map(digit => {
+                const box = document.createElement('span');
+                box.style.setProperty('--digit', digit);
+                return box;
+            }));
+        }
+        loadCounter();
 
         // Anyone can write forum posts, so they only ever go in as text, never as HTML
         function createForumPost(post) {
