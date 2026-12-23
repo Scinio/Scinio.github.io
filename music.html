@@ -6,18 +6,481 @@
     <title>Music - DEAXS ADVENTURE</title>
     <link rel="icon" type="image/png" href="assets/media/icon.png">
     <link rel="stylesheet" href="assets/site.css">
+    <style>
+        main.comic-container { padding-bottom: 100px; text-align: center; }
+        #jukebox button { font: inherit; color: var(--text-color); cursor: pointer; }
+        #albums { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+        #albums button { padding: 8px 14px; font-size: 0.9rem; line-height: 1.4; background: var(--block-bg); border: 1px solid var(--block-border); border-radius: 4px; }
+        #albums button:hover, #albums button[aria-pressed="true"] { border-color: var(--accent); }
+        #play { min-width: 120px; font-weight: bold; }
+
+        /* The covers. Each one is placed by draw. */
+        #covers { position: relative; height: 330px; margin: 10px -20px 0; overflow-x: clip; perspective: 900px; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+        #covers.dragging, #covers.dragging button { cursor: grabbing; }
+        .cover { position: absolute; top: 50%; left: 50%; padding: 0; overflow: hidden; background: var(--block-bg); border: 1px solid var(--block-border); border-radius: 4px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5); }
+        .cover[aria-current] { border-color: var(--accent); }
+        /* The covers are square, and YouTube adds black bars at the sides. This shows only the square. */
+        .cover img { aspect-ratio: 1; object-fit: cover; border-radius: 0; pointer-events: none; }
+        .cover .lock { display: grid; place-items: center; aspect-ratio: 1; padding: 0; opacity: 0.5; }
+        /* Many songs share a cover, so each one has its name on it */
+        .cover .name { display: block; padding: 0 8px; font-size: 0.85rem; line-height: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        @media (max-width: 500px) { #covers { height: 270px; } }
+
+        #song { margin: 0; font-size: 1.4rem; line-height: 1.3; overflow-wrap: anywhere; }
+        #album { margin: 4px 0 16px; font-size: 0.9rem; opacity: 0.7; }
+        #hint { margin: 0 0 16px; }
+        #hint a { color: inherit; }
+        #controls { display: flex; justify-content: center; gap: 8px; }
+        #controls button { padding: 8px 14px; font-size: 1.1rem; line-height: 1.4; background: var(--block-bg); border: 1px solid var(--accent); border-radius: 4px; }
+        #controls button:hover { background: var(--accent); color: var(--bg-color); }
+        #controls button:disabled { opacity: 0.35; pointer-events: none; }
+
+        /* The video, which the front cover fades into. Placed by draw, like the covers. */
+        #screen { position: absolute; top: 50%; left: 50%; z-index: 2000; visibility: hidden; background: #000; box-shadow: 0 0 24px -4px var(--accent); }
+        #screen iframe { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; }
+        /* Players that are only used to read a playlist */
+        #readers { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        #note:empty { display: none; }
+    </style>
 </head>
 <body data-page="music">
 
-    <header>
-        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo">
-    </header>
-
     <main class="comic-container">
         <h1 class="page-title">Music</h1>
-        <p class="quiet">Nothing here yet.</p>
+        <div id="jukebox" hidden>
+            <div id="albums"></div>
+            <div id="covers" role="group" aria-label="Songs. Use the left and right arrow keys to choose.">
+                <div id="screen"><div id="player"></div></div>
+            </div>
+            <h2 id="song" aria-live="polite"></h2>
+            <p id="album"></p>
+            <p id="hint" hidden>Watch the video on <a id="hint-page"></a> to the end to unlock this song.</p>
+            <div id="controls">
+                <button type="button" id="previous" aria-label="Previous song">&lt;</button>
+                <button type="button" id="play">Play</button>
+                <button type="button" id="next" aria-label="Next song">&gt;</button>
+            </div>
+        </div>
+        <p id="note" class="quiet" role="status">Loading</p>
+        <div id="readers" aria-hidden="true"></div>
     </main>
 
     <script src="assets/site.js"></script>
+    <script>
+        // The songs and all titles come from YouTube, so changes to a playlist show up here by themselves.
+        // To add an album, add its playlist id: the part after "list=" in its address.
+        const PLAYLISTS = ['PLSQGWO_0N4HU', 'PLJ4h32MDb-NA'];
+        const PLAYER_HOST = 'https://www.youtube-nocookie.com';
+
+        const $ = id => document.getElementById(id);
+        let songs = [];     // { id, title, album, locked, cover }, all albums in one row
+        let selected = 0;   // Song in front
+        let current = 0;    // Song in the player
+        let isPlaying = false;
+        let position = 0;   // Where the row is, in songs. Between two whole numbers while moving
+        let isDragging = false;
+        let wantsScreen = false; // Whether the front cover should become the video
+        let isScreenReady = false; // Whether the video has a picture to show yet
+        let readyTimer = 0;
+        let openness = 0;        // How far it has faded: 0 is a cover, 1 is the video
+        let screenSong = 0;      // The cover that is fading
+        let animation = 0;
+        let lastFrame = 0;
+        let player = null;  // Promise of the player, once it is ready
+
+        /* ---------- Reading the playlists ---------- */
+
+        function loadYouTube() {
+            return new Promise((resolve, reject) => {
+                window.onYouTubeIframeAPIReady = resolve;
+                const script = document.createElement('script');
+                script.src = 'https://www.youtube.com/iframe_api';
+                script.onerror = reject;
+                document.head.append(script);
+            });
+        }
+
+        // Only a player can list a playlist's songs without a private key
+        function readPlaylist(list) {
+            return new Promise((resolve, reject) => {
+                const spot = document.createElement('div');
+                $('readers').append(spot);
+                let tries = 0;
+                const reader = new YT.Player(spot, {
+                    host: PLAYER_HOST,
+                    playerVars: { list, listType: 'playlist', origin: location.origin },
+                    events: {
+                        onReady: function check() {
+                            const ids = reader.getPlaylist();
+                            if (!ids?.length && ++tries < 50) return setTimeout(check, 100);
+                            reader.destroy();
+                            if (ids?.length) resolve(ids);
+                            else reject(new Error('Empty playlist'));
+                        }
+                    }
+                });
+                setTimeout(() => reject(new Error('Timed out')), 15000);
+            });
+        }
+
+        // Null for anything that is private, deleted or not allowed on other sites
+        async function getTitle(address) {
+            try {
+                const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(address)}`);
+                return res.ok ? (await res.json()).title : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        async function loadAlbum(list) {
+            const [name, ids] = await Promise.all([getTitle(`https://www.youtube.com/playlist?list=${list}`), readPlaylist(list)]);
+            const titles = await Promise.all(ids.map(id => getTitle(`https://www.youtube.com/watch?v=${id}`)));
+            return ids.map((id, i) => ({ id, title: titles[i], album: name || 'Album' })).filter(song => song.title);
+        }
+
+        /* ---------- The covers ---------- */
+
+        function createCover(index) {
+            const cover = document.createElement('button');
+            cover.type = 'button';
+            cover.className = 'cover';
+            cover.onclick = () => {
+                if (index === selected) togglePlay();
+                else select(index);
+            };
+            return cover;
+        }
+
+        // A locked song keeps its picture and name hidden until its video in the comic is watched
+        function fillCover(song) {
+            song.locked = isSongLocked(song.id);
+            const name = document.createElement('span');
+            name.className = 'name';
+            name.textContent = song.locked ? 'Locked' : song.title;
+            let picture;
+            if (song.locked) {
+                picture = document.createElement('span');
+                picture.className = 'lock';
+                picture.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+            } else {
+                picture = document.createElement('img');
+                picture.src = `https://i.ytimg.com/vi/${song.id}/hqdefault.jpg`;
+                picture.alt = '';
+                picture.draggable = false;
+            }
+            song.cover.replaceChildren(picture, name);
+        }
+
+        // Songs can be unlocked in another tab, or before coming back to this page
+        function refreshLocks() {
+            const unlocked = songs.filter(song => song.locked && !isSongLocked(song.id));
+            if (!unlocked.length) return;
+            unlocked.forEach(fillCover);
+            showSelected();
+            preparePlayer();
+        }
+
+        const coverSize = () => Math.min($('covers').clientHeight - 60, $('covers').clientWidth * 0.63);
+
+        const between = (value, from, to) => Math.max(0, Math.min(1, (value - from) / (to - from)));
+        const smooth = value => value * value * (3 - 2 * value);
+
+        function draw() {
+            const size = coverSize();
+            const screenWidth = Math.min(size * 16 / 9, $('covers').clientWidth - 16);
+            const spread = smooth(openness);
+            const placeOf = offset => {
+                const turn = Math.max(-1, Math.min(1, offset));
+                // The front cover gets some room, and the rest overlap behind it
+                return turn * (size * 0.6 + spread * (screenWidth - size) * 0.5) + (offset - turn) * size * 0.26;
+            };
+
+            songs.forEach(({ cover }, i) => {
+                const offset = i - position;
+                const distance = Math.abs(offset);
+                const turn = Math.max(-1, Math.min(1, offset));
+                const isFading = i === screenSong && openness > 0;
+                const depth = -Math.min(distance, 1) * (120 + spread * 80);
+                cover.style.width = `${size}px`;
+                cover.style.margin = `${-size / 2 - 16}px ${-size / 2}px`;
+                cover.style.transform = `translateX(${placeOf(offset)}px) translateZ(${depth}px) rotateY(${-turn * 42}deg)`;
+                cover.style.zIndex = isFading ? 1999 : 1000 - Math.round(distance * 10);
+                // It stays solid until the video covers it, so nothing shows through in between
+                cover.style.opacity = isFading ? 1 - smooth(between(openness, 0.6, 1)) : 1;
+                cover.style.filter = `brightness(${1 - Math.min(distance, 4) * 0.15 - Math.min(distance, 1) * spread * 0.25})`;
+                cover.style.visibility = distance > 6 ? 'hidden' : '';
+            });
+
+            const screen = $('screen');
+            const x = placeOf(screenSong - position);
+            screen.style.width = `${screenWidth}px`;
+            screen.style.height = `${size}px`;
+            screen.style.margin = `${-size / 2 - 16}px ${-screenWidth / 2}px`;
+            screen.style.visibility = openness > 0 ? 'visible' : 'hidden';
+            screen.style.opacity = smooth(between(openness, 0, 0.7));
+            screen.style.transform = x ? `translateX(${x}px)` : '';
+        }
+
+        // Moves everything a little closer to where it should be, until it is all there
+        function animate() {
+            cancelAnimationFrame(animation);
+            lastFrame = performance.now();
+            const step = now => {
+                const time = Math.max(0, Math.min(50, now - lastFrame));
+                lastFrame = now;
+                if (!isDragging) {
+                    position += (selected - position) * (1 - 0.8 ** (time / 16.7));
+                    if (Math.abs(selected - position) < 0.002) position = selected;
+                }
+                if (openness === 0) screenSong = current;
+                const isInFront = screenSong === current && selected === current && Math.abs(position - selected) < 0.02;
+                const target = wantsScreen && isScreenReady && isInFront ? 1 : 0;
+                if (openness < target) openness = Math.min(1, openness + time / 700);
+                else if (openness > target) openness = Math.max(0, openness - time / 350);
+                draw();
+                const isDone = position === selected && openness === (wantsScreen && isScreenReady ? 1 : 0) && screenSong === current;
+                if (!isDone) animation = requestAnimationFrame(step);
+            };
+            animation = requestAnimationFrame(step);
+        }
+
+        function showSelected() {
+            const song = songs[selected];
+            $('song').textContent = song.locked ? 'Locked' : song.title;
+            $('hint').hidden = !song.locked;
+            if (song.locked) {
+                $('hint-page').textContent = `page ${SONG_PAGES[song.id]}`;
+                $('hint-page').href = `read.html?p=${SONG_PAGES[song.id]}`;
+            }
+            $('play').disabled = song.locked;
+            $('album').textContent = song.album;
+            songs.forEach(({ cover }, i) => {
+                cover.toggleAttribute('aria-current', i === selected);
+                cover.tabIndex = i === selected ? 0 : -1;
+            });
+            for (const button of $('albums').children) button.setAttribute('aria-pressed', button.textContent === song.album);
+            $('previous').disabled = selected === 0;
+            $('next').disabled = selected === songs.length - 1;
+            showPlayState();
+        }
+
+        function showPlayState() {
+            $('play').textContent = isPlaying && selected === current ? 'Pause' : 'Play';
+        }
+
+        const clampIndex = index => Math.max(0, Math.min(songs.length - 1, index));
+
+        function select(index) {
+            selected = clampIndex(index);
+            if (selected !== current) closeScreen();
+            showSelected();
+            animate();
+        }
+
+        // The video fades back into a cover and stops. Playing it again carries on from there.
+        function closeScreen() {
+            if (!wantsScreen) return;
+            wantsScreen = false;
+            player.then(ready => ready.pauseVideo());
+        }
+
+        function addDragging() {
+            const row = $('covers');
+            let drag = null;
+            let wasDragged = false;
+            row.onpointerdown = event => {
+                if (event.button !== 0 || !event.isPrimary) return;
+                wasDragged = false;
+                // Otherwise the video would swallow a drag that crosses it
+                $('screen').style.pointerEvents = 'none';
+                drag = { x: event.clientX, start: position, lastX: event.clientX, lastTime: event.timeStamp, speed: 0 };
+            };
+            row.onpointermove = event => {
+                if (!drag || !event.isPrimary) return;
+                const moved = event.clientX - drag.x;
+                if (!wasDragged) {
+                    if (Math.abs(moved) < 6) return;
+                    wasDragged = true;
+                    row.setPointerCapture(event.pointerId);
+                    row.classList.add('dragging');
+                    isDragging = true;
+                    closeScreen();
+                    animate();
+                }
+                const step = coverSize() * 0.4; // Distance to drag for one song
+                const time = event.timeStamp - drag.lastTime;
+                if (time > 0) drag.speed = (event.clientX - drag.lastX) / time / step;
+                drag.lastX = event.clientX;
+                drag.lastTime = event.timeStamp;
+                position = Math.max(-0.4, Math.min(songs.length - 0.6, drag.start - moved / step));
+                const nearest = clampIndex(Math.round(position));
+                if (nearest !== selected) {
+                    selected = nearest;
+                    showSelected();
+                }
+                draw();
+            };
+            const stop = event => {
+                if (!drag || !event.isPrimary) return;
+                // A quick flick carries on for a few songs
+                const flick = event.timeStamp - drag.lastTime < 80 ? drag.speed * 150 : 0;
+                isDragging = false;
+                if (wasDragged) select(Math.round(position - flick));
+                drag = null;
+                $('screen').style.pointerEvents = '';
+                row.classList.remove('dragging');
+            };
+            window.addEventListener('pointerup', stop);
+            window.addEventListener('pointercancel', stop);
+            // Letting go after a drag must not count as clicking a cover
+            row.addEventListener('click', event => {
+                if (wasDragged) event.stopPropagation();
+                wasDragged = false;
+            }, true);
+            row.onkeydown = event => {
+                const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+                if (!move) return;
+                event.preventDefault();
+                select(selected + move);
+                songs[selected].cover.focus({ preventScroll: true });
+            };
+        }
+
+        /* ---------- Playing ---------- */
+
+        // YouTube only gets to load a song that is unlocked
+        function preparePlayer() {
+            const first = songs.findIndex(song => !song.locked);
+            if (player || first < 0) return;
+            current = first;
+            player = createPlayer();
+        }
+
+        // Listening for half a minute, or to the end of a shorter song, counts
+        let heard = 0;
+        function countListening() {
+            if (isPlaying && ++heard >= 30) recordSong();
+        }
+        function recordSong() {
+            const { id } = songs[current];
+            if (!readProgress().songs[id]) updateProgress(progress => { progress.songs[id] = Date.now(); });
+            earn('music');
+        }
+
+        function createPlayer() {
+            return new Promise(resolve => {
+                const created = new YT.Player('player', {
+                    host: PLAYER_HOST,
+                    videoId: songs[current].id,
+                    playerVars: { origin: location.origin, playsinline: 1, rel: 0 },
+                    events: {
+                        onReady: () => resolve(created),
+                        onStateChange: ({ data }) => {
+                            isPlaying = data === YT.PlayerState.PLAYING || data === YT.PlayerState.BUFFERING;
+                            if (isPlaying) $('note').textContent = '';
+                            showPlayState();
+                            // It can still be loading when the reader moves on
+                            if (data === YT.PlayerState.PLAYING && !wantsScreen) created.pauseVideo();
+                            if (data === YT.PlayerState.PLAYING && wantsScreen && !isScreenReady) showScreen();
+                            // YouTube shows other videos over a paused or finished one, which could give away locked songs
+                            if (data === YT.PlayerState.PAUSED) {
+                                setTimeout(() => { if (created.getPlayerState() === YT.PlayerState.PAUSED) hideScreen(); }, 500);
+                            }
+                            if (data === YT.PlayerState.ENDED) {
+                                recordSong();
+                                const next = songs.findIndex((song, i) => i > current && !song.locked);
+                                if (wantsScreen && next >= 0) playSong(next);
+                                else hideScreen();
+                            }
+                        },
+                        onError: () => { $('note').textContent = 'YouTube could not play this song.'; }
+                    }
+                });
+            });
+        }
+
+        // The cover stays until the video is moving, so its loading screen isn't seen.
+        // Some phones wait for a tap on the video, so it is shown before long either way.
+        function openScreen() {
+            wantsScreen = true;
+            isScreenReady = false;
+            clearTimeout(readyTimer);
+            readyTimer = setTimeout(showScreen, 2500);
+        }
+
+        function showScreen() {
+            clearTimeout(readyTimer);
+            isScreenReady = true;
+            animate();
+        }
+
+        // Back to the cover until the song plays again
+        function hideScreen() {
+            clearTimeout(readyTimer);
+            isScreenReady = false;
+            animate();
+        }
+
+        async function playSong(index) {
+            current = index;
+            heard = 0;
+            openScreen();
+            select(index);
+            (await player).loadVideoById(songs[index].id);
+        }
+
+        async function togglePlay() {
+            if (songs[selected].locked) return;
+            if (selected !== current) return playSong(selected);
+            if (isPlaying) {
+                hideScreen();
+                return (await player).pauseVideo();
+            }
+            if (!wantsScreen) openScreen();
+            (await player).playVideo();
+        }
+
+        /* ---------- Start ---------- */
+
+        async function startJukebox() {
+            try {
+                await loadYouTube();
+                const albums = await Promise.allSettled(PLAYLISTS.map(loadAlbum));
+                songs = albums.flatMap(album => album.value || []);
+                if (!songs.length) throw new Error('No songs');
+            } catch (err) {
+                $('note').textContent = 'The music could not be loaded. Try refreshing the page.';
+                return;
+            }
+            songs.forEach((song, i) => {
+                song.cover = createCover(i);
+                fillCover(song);
+            });
+            selected = position = Math.max(0, songs.findIndex(song => !song.locked));
+            $('covers').append(...songs.map(song => song.cover));
+            const names = [...new Set(songs.map(song => song.album))];
+            $('albums').replaceChildren(...names.map(name => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = name;
+                button.onclick = () => select(songs.findIndex(song => song.album === name));
+                return button;
+            }));
+            $('note').textContent = '';
+            $('jukebox').hidden = false;
+            $('play').onclick = togglePlay;
+            $('previous').onclick = () => select(selected - 1);
+            $('next').onclick = () => select(selected + 1);
+            addDragging();
+            showSelected();
+            new ResizeObserver(draw).observe($('covers'));
+            preparePlayer();
+            setInterval(countListening, 1000);
+            window.addEventListener('storage', refreshLocks);
+            window.addEventListener('pageshow', refreshLocks);
+        }
+        startJukebox();
+    </script>
 </body>
 </html>

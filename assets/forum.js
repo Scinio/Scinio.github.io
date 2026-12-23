@@ -212,6 +212,7 @@ async function newThreadPage(id) {
     const body = createField('textarea', 'body', 'Post', bodyKey, { maxLength: 5000, rows: 8 });
     return [...heading, createForm('Post thread', async () => {
         const thread = await call('create_thread', { p_category: id, p_title: title[1].value, p_body: body[1].value });
+        earn('thread');
         delete drafts[titleKey];
         delete drafts[bodyKey];
         // Replaced, so going back doesn't return to the empty form
@@ -292,6 +293,7 @@ function createReplyBox(thread) {
     const field = createField('textarea', 'reply', 'Reply', key, { maxLength: 5000, rows: 5 });
     return createForm('Post reply', async () => {
         await call('create_post', { p_thread: thread.id, p_body: field[1].value });
+        earn('reply');
         delete drafts[key];
         history.replaceState(null, '', `#/thread/${thread.id}/last`);
         await render();

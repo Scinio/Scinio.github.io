@@ -169,6 +169,89 @@ function addMenu() {
 // The admin preview should stay on the page being previewed
 if (!isPreview) addMenu();
 
+/* ---------- Progress and achievements ---------- */
+
+// Kept only in this browser and never sent anywhere. Clearing the browser's site data clears it.
+const ACHIEVEMENTS = [
+    { id: 'caught-up', name: 'All Caught Up', text: 'Reach the newest page of the comic.' },
+    { id: 'videos', name: 'Front Row Seat', text: 'Watch every video in the comic to the end.' },
+    { id: 'music', name: 'Now Playing', text: 'Listen to a song on the Music page.' },
+    { id: 'thread', name: 'Conversation Starter', text: 'Start a thread on the forum.' },
+    { id: 'reply', name: 'Talking Back', text: 'Reply to a thread on the forum.' },
+    { id: 'green', name: 'Green', text: 'Type "green" while reading the comic.', hint: 'Type the right word while reading the comic.' }
+];
+
+// YouTube id of a song -> comic page whose video unlocks it. Songs that aren't listed are never locked.
+const SONG_PAGES = {
+    'XBP8zXm_QE4': 12, // RSIDNT
+    'SOcFGAbFMes': 21, // An Absolute Banger
+    '1xLxNit0Otk': 28, // Displacement
+    'a-hNUuFkirU': 30, // Cubescape
+    'NkcT_uZ4lYo': 35, // Metal Deaxs?
+    'URokiaqs1CY': 49, // Braindead Fanfare
+    'fvmh_Y6a5ls': 53, // Mystic Evisceration
+    'vwf7TYNk53o': 66, // L
+    'lAxnyVUlgOU': 67, // Some Sort of The Vision...
+    'odRCFQKpDc0': 68, // Lachrymogenic
+    'WkyHCWYA_mI': 73, // Trichromacy
+    'L0mWEAk1I0s': 80, // Take 5 (RSIDNT Edition)
+    '1txAzqVojHs': 84, // Misinterpretation - Igroter
+    'VaPxMOlqJy4': 89, // Another Time
+    '6Lzm5d6xWiU': 94  // CTIZN
+};
+
+// latestPage: furthest comic page opened. visited: other pages, with when they were last opened.
+// videos: comic pages whose video was watched to the end. achievements: with when each was earned.
+function readProgress() {
+    let saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem('progress'));
+    } catch (err) { /* Unreadable, so start over */ }
+    return { firstVisit: Date.now(), latestPage: 0, visited: {}, videos: {}, songs: {}, achievements: {}, ...saved };
+}
+
+function updateProgress(change) {
+    if (isPreview) return;
+    // Read again every time, because another tab may have changed it
+    const progress = readProgress();
+    change(progress);
+    localStorage.setItem('progress', JSON.stringify(progress));
+}
+
+const isSongLocked = id => id in SONG_PAGES && !readProgress().videos[SONG_PAGES[id]];
+
+function earn(id) {
+    if (isPreview || readProgress().achievements[id]) return;
+    updateProgress(progress => { progress.achievements[id] = Date.now(); });
+    showToast('Achievement unlocked', ACHIEVEMENTS.find(a => a.id === id).name, 'extras.html');
+}
+
+const toasts = document.createElement('div');
+toasts.className = 'toasts';
+toasts.setAttribute('role', 'status');
+document.body.append(toasts);
+
+function showToast(title, text, href) {
+    // A full screen video would hide it
+    if (document.fullscreenElement) {
+        document.addEventListener('fullscreenchange', () => showToast(title, text, href), { once: true });
+        return;
+    }
+    const toast = document.createElement('a');
+    toast.className = 'toast';
+    toast.href = href;
+    const heading = document.createElement('strong');
+    heading.textContent = title;
+    toast.append(heading, text);
+    toasts.append(toast);
+    setTimeout(() => toast.remove(), 7000);
+}
+
+updateProgress(progress => {
+    const name = document.body.dataset.page;
+    if (name !== 'read') progress.visited[name] = Date.now();
+});
+
 /* ---------- Comic blocks ---------- */
 
 function escapeHtml(text) {

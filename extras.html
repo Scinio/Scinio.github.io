@@ -6,18 +6,137 @@
     <title>Extras - DEAXS ADVENTURE</title>
     <link rel="icon" type="image/png" href="assets/media/icon.png">
     <link rel="stylesheet" href="assets/site.css">
+    <style>
+        main.comic-container { padding-bottom: 60px; }
+        main a { color: inherit; }
+        h2 { margin: 40px 0 16px; padding-bottom: 8px; font-size: 1.5rem; border-bottom: 1px solid var(--block-border); }
+        #achievements { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+        .achievement { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 16px; background: var(--block-bg); border: 1px solid var(--block-border); border-radius: 4px; }
+        .achievement.earned { border-color: var(--accent); }
+        .achievement svg { margin-top: 2px; }
+        .achievement:not(.earned) svg { opacity: 0.4; }
+        .achievement.earned svg { color: var(--accent); }
+        .achievement h3, .achievement p { margin: 0; }
+        .achievement h3 { font-size: 1.1rem; }
+        .achievement p { font-size: 0.9rem; }
+        .achievement .status { margin-top: 6px; opacity: 0.7; }
+        progress { width: 100%; height: 8px; margin-top: 10px; }
+        dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; margin: 0 0 24px; }
+        dt { font-weight: bold; }
+        dd { margin: 0; }
+        @media (max-width: 500px) { dl { grid-template-columns: 1fr; gap: 0; } dd { margin-bottom: 12px; } }
+        #reset { padding: 8px 14px; font: inherit; font-size: 0.9rem; cursor: pointer; color: var(--text-color); background: var(--block-bg); border: 1px solid var(--block-border); border-radius: 4px; }
+        #reset:hover { border-color: var(--accent); }
+        .fine { font-size: 0.9rem; opacity: 0.7; }
+    </style>
 </head>
 <body data-page="extras">
 
-    <header>
-        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo">
-    </header>
-
     <main class="comic-container">
         <h1 class="page-title">Extras</h1>
-        <p class="quiet">Nothing here yet.</p>
+
+        <h2>Achievements</h2>
+        <ul id="achievements"></ul>
+
+        <h2>Your progress</h2>
+        <dl id="stats"></dl>
+        <p class="fine">Saved only in this browser, on this device.</p>
+        <button type="button" id="reset">Reset progress</button>
     </main>
 
     <script src="assets/site.js"></script>
+    <script>
+        const ICONS = {
+            earned: 'M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z',
+            locked: 'M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4'
+        };
+        let comic = null; // { lastPage, videoPages } once the site's data has loaded
+
+        function createText(tag, text, className = '') {
+            const node = document.createElement(tag);
+            node.textContent = text;
+            node.className = className;
+            return node;
+        }
+
+        const formatDate = time => new Date(time).toLocaleDateString(undefined, { dateStyle: 'long' });
+
+        // How far along an achievement is, for the ones that take a while
+        function countFor(id, progress) {
+            if (!comic) return null;
+            if (id === 'caught-up') return { done: progress.latestPage, total: comic.lastPage, unit: 'pages' };
+            if (id === 'videos') return { done: comic.videoPages.filter(n => progress.videos[n]).length, total: comic.videoPages.length, unit: 'videos' };
+            return null;
+        }
+
+        function createAchievement({ id, name, text, hint }, progress) {
+            const earned = progress.achievements[id];
+            const item = document.createElement('li');
+            item.className = earned ? 'achievement earned' : 'achievement';
+            item.innerHTML = `<svg viewBox="0 0 24 24" width="40" height="40" fill="${earned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="${earned ? ICONS.earned : ICONS.locked}"/></svg>`;
+            const body = document.createElement('div');
+            // One with a hint is a secret until it is earned
+            const isSecret = hint && !earned;
+            body.append(createText('h3', isSecret ? '???' : name), createText('p', isSecret ? hint : text));
+            const count = countFor(id, progress);
+            if (earned) {
+                body.append(createText('p', `Earned ${formatDate(earned)}`, 'status'));
+            } else if (count) {
+                const bar = document.createElement('progress');
+                bar.max = count.total;
+                bar.value = count.done;
+                bar.setAttribute('aria-label', name);
+                body.append(bar, createText('p', `${count.done} of ${count.total} ${count.unit}`, 'status'));
+            } else {
+                body.append(createText('p', 'Not earned yet', 'status'));
+            }
+            item.append(body);
+            return item;
+        }
+
+        function showProgress() {
+            const progress = readProgress();
+            document.getElementById('achievements').replaceChildren(...ACHIEVEMENTS.map(a => createAchievement(a, progress)));
+
+            const of = total => comic ? ` of ${total()}` : '';
+            const songs = Object.keys(SONG_PAGES);
+            const explored = MENU.map(([name, href]) => [name, href.replace('.html', '')]).filter(([, page]) => progress.visited[page]).map(([name]) => name);
+            let latest = 'None yet';
+            if (progress.latestPage) {
+                latest = createText('a', `Page ${progress.latestPage}${of(() => comic.lastPage)}`);
+                latest.href = `read.html?p=${progress.latestPage}`;
+            }
+            const videos = comic ? comic.videoPages.filter(n => progress.videos[n]) : Object.keys(progress.videos);
+            const stats = {
+                'Latest comic page': latest,
+                'Videos watched': `${videos.length}${of(() => comic.videoPages.length)}`,
+                'Songs unlocked': `${songs.filter(id => !isSongLocked(id)).length} of ${songs.length}`,
+                'Songs listened to': `${Object.keys(progress.songs).length}`,
+                'Other pages visited': explored.join(', '),
+                'First visit': formatDate(progress.firstVisit)
+            };
+            document.getElementById('stats').replaceChildren(...Object.entries(stats).flatMap(([name, value]) => {
+                const cell = document.createElement('dd');
+                cell.append(value);
+                return [createText('dt', name), cell];
+            }));
+        }
+
+        document.getElementById('reset').onclick = () => {
+            if (!confirm('Reset all progress on this device? Your achievements will be lost and songs will lock again. This can\'t be undone.')) return;
+            localStorage.removeItem('progress');
+            updateProgress(progress => { progress.visited.extras = Date.now(); });
+            showProgress();
+        };
+
+        showProgress();
+        window.addEventListener('pageshow', showProgress);
+        window.addEventListener('storage', showProgress);
+        siteData.then(({ pages }) => {
+            const filled = Object.keys(pages).filter(n => pages[n].length).map(Number);
+            comic = { lastPage: Math.max(...filled), videoPages: filled.filter(n => pages[n].some(block => block.type === 'video')) };
+            showProgress();
+        });
+    </script>
 </body>
 </html>

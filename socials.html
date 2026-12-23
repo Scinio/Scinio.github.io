@@ -6,16 +6,34 @@
     <title>Socials - DEAXS ADVENTURE</title>
     <link rel="icon" type="image/png" href="assets/media/icon.png">
     <link rel="stylesheet" href="assets/site.css">
+    <style>
+        .socials { display: grid; gap: 12px; max-width: 400px; margin: 0 auto; padding: 0; list-style: none; }
+        .socials a {
+            display: flex; align-items: center; gap: 16px; padding: 16px; color: inherit; font-size: 1.1rem; font-weight: bold; text-decoration: none; overflow-wrap: anywhere;
+            background: var(--block-bg); border: 1px solid var(--block-border); border-radius: 4px;
+        }
+        .socials a:hover { border-color: var(--accent); }
+        .socials svg { flex: none; }
+    </style>
 </head>
 <body data-page="socials">
 
-    <header>
-        <img src="assets/media/logo.png" alt="Deaxs Adventure" class="logo">
-    </header>
-
     <main class="comic-container">
         <h1 class="page-title">Socials</h1>
-        <p class="quiet">Nothing here yet.</p>
+        <ul class="socials">
+            <li><a href="https://x.com/popbobF">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="X"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                @popbobF
+            </a></li>
+            <li><a href="https://www.youtube.com/@SpaceF">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="YouTube"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6z"/></svg>
+                SpaceF
+            </a></li>
+            <li><a href="https://x.com/_deaxs">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="X"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+                @_deaxs
+            </a></li>
+        </ul>
     </main>
 
     <script src="assets/site.js"></script>

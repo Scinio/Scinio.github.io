@@ -198,6 +198,29 @@
             showPage(page);
         }
 
+        /* ---------- Progress ---------- */
+
+        function recordPage(number) {
+            updateProgress(progress => { progress.latestPage = Math.max(progress.latestPage, number); });
+            if (number === pageRange().last) earn('caught-up');
+        }
+
+        function recordVideo(number) {
+            const isNew = !readProgress().videos[number];
+            updateProgress(progress => { progress.videos[number] = Date.now(); });
+            if (isNew && Object.values(SONG_PAGES).includes(number)) showToast('Song unlocked', 'Hear it on the Music page', 'music.html');
+            const { videos } = readProgress();
+            const videoPages = Object.keys(pages).filter(n => pages[n].some(block => block.type === 'video'));
+            if (videoPages.every(n => videos[n])) earn('videos');
+        }
+
+        let typed = '';
+        function watchTyping(event) {
+            if (event.key.length !== 1 || event.ctrlKey || event.altKey || event.metaKey) return;
+            typed = (typed + event.key.toLowerCase()).slice(-5);
+            if (typed === 'green') earn('green');
+        }
+
         async function loadComic() {
             if (isPreview) {
                 document.getElementById('nav-footer').addEventListener('click', event => {
@@ -212,7 +235,12 @@
             }
             try {
                 pages = (await siteData).pages;
-                showPage(clampPage(parseInt(urlParams.get('p'), 10)));
+                const number = clampPage(parseInt(urlParams.get('p'), 10));
+                showPage(number);
+                recordPage(number);
+                // This event doesn't bubble up from the video, so it is caught on the way down
+                document.getElementById('main-content').addEventListener('ended', () => recordVideo(number), true);
+                document.addEventListener('keydown', watchTyping);
             } catch (err) {
                 document.getElementById('main-content').innerHTML = "<p style='text-align:center;'>[ ERROR LOADING ]</p>";
             }
