@@ -133,7 +133,8 @@
         window.addEventListener('pageshow', showProgress);
         window.addEventListener('storage', showProgress);
         siteData.then(({ pages }) => {
-            const filled = Object.keys(pages).filter(n => pages[n].length).map(Number);
+            // Page 0 is hidden, so it isn't counted
+            const filled = Object.keys(pages).filter(n => n !== '0' && pages[n].length).map(Number);
             comic = { lastPage: Math.max(...filled), videoPages: filled.filter(n => pages[n].some(block => block.type === 'video')) };
             showProgress();
         });

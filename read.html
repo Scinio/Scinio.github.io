@@ -112,13 +112,14 @@
 
         // Blank pages are not stored, so the last page is the highest one with content.
         // Anything missing before it is a blank page that readers can still open.
+        // The comic starts on page 1. Page 0 is hidden: only its number in the GO TO box or the address opens it.
         function pageRange() {
             const numbers = Object.keys(pages).filter(n => pages[n].length > 0).map(Number);
-            const first = numbers.includes(0) ? 0 : 1;
-            return { first, last: Math.max(first, ...numbers) };
+            return { first: 1, last: Math.max(1, ...numbers) };
         }
 
         function clampPage(number) {
+            if (number === 0 && pages[0]?.length) return 0;
             const { first, last } = pageRange();
             return Number.isNaN(number) ? first : Math.min(last, Math.max(first, number));
         }
@@ -210,7 +211,7 @@
             updateProgress(progress => { progress.videos[number] = Date.now(); });
             if (isNew && Object.values(SONG_PAGES).includes(number)) showToast('Song unlocked', 'Hear it on the Music page', 'music.html');
             const { videos } = readProgress();
-            const videoPages = Object.keys(pages).filter(n => pages[n].some(block => block.type === 'video'));
+            const videoPages = Object.keys(pages).filter(n => n !== '0' && pages[n].some(block => block.type === 'video'));
             if (videoPages.every(n => videos[n])) earn('videos');
         }
 
