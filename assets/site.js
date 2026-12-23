@@ -182,6 +182,7 @@ const ACHIEVEMENTS = [
 ];
 
 // YouTube id of a song -> comic page whose video unlocks it. Songs that aren't listed are never locked.
+// Songs added in the admin panel are put in here too, once the site's data has loaded.
 const SONG_PAGES = {
     'XBP8zXm_QE4': 12, // RSIDNT
     'SOcFGAbFMes': 21, // An Absolute Banger
@@ -298,6 +299,10 @@ async function loadSiteData() {
     const data = await res.json();
     borderChoices = { borders: data.borders, activeBorder: data.activeBorder };
     applyBorder();
+    for (const { id, page } of data.music?.songs || []) {
+        if (page === null) delete SONG_PAGES[id];
+        else SONG_PAGES[id] = page;
+    }
     return data;
 }
 // In a preview, the admin panel sends the data instead

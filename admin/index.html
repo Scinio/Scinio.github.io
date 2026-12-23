@@ -129,7 +129,7 @@
         }
         .field { display: block; width: 100%; margin: 4px 0 16px; }
         .news-text { margin: 4px 0 16px; }
-        #news-post { margin-bottom: 16px; }
+        #news-post, #song-add { margin-bottom: 16px; }
         .option { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
         .option select { font: inherit; color: inherit; background: var(--bg); }
         .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -246,6 +246,23 @@
                 <ul id="news-list" class="rows"></ul>
             </section>
             <section>
+                <h2>Music</h2>
+                <label for="song-link">YouTube link to the song</label>
+                <input id="song-link" class="field" type="url" autocomplete="off">
+                <label for="song-page">Page with the video that unlocks it</label>
+                <input id="song-page" class="field" inputmode="numeric" autocomplete="off" placeholder="Leave empty to have it always unlocked">
+                <label class="option">Album
+                    <select id="song-album">
+                        <option value="1">Deaxs Adventure 1</option>
+                        <option value="2">Deaxs Adventure 2</option>
+                    </select>
+                </label>
+                <button type="button" id="song-add">Add song</button>
+                <p class="hint">Songs in the YouTube playlists show up by themselves. Adding one of them here changes its page or album.</p>
+                <ul id="song-list" class="rows"></ul>
+                <ul class="rows"><li><span id="ost-state"></span><button type="button" id="ost-toggle" class="small"></button></li></ul>
+            </section>
+            <section>
                 <h2>Border art themes</h2>
                 <ul id="theme-list" class="rows"></ul>
             </section>
@@ -291,6 +308,7 @@
         const localUrls = {};    // Path -> local copy, for files the live site may not be serving yet
         const urlFiles = new Map(); // Local copy -> its file, which the preview needs
         let news = [];           // News on the home page, newest first
+        let music = {};          // { songs: [{ id, title, album, page }], da2Complete }. A null page means always unlocked
         let borders = [];      // Border art themes as they are on GitHub
         let activeBorder = null; // Id of the theme the site uses, or null for blank
         let theme = { name: "", layers: [] }; // The new theme being made
@@ -506,6 +524,7 @@
         function setLive(data) {
             live = data.pages;
             news = data.news || [];
+            music = data.music || {};
             borders = data.borders || [];
             activeBorder = activeBorderOf(data);
         }
@@ -797,6 +816,93 @@
             return el("li", {}, el("span", { textContent: item.title }), el("span", { textContent: item.date }), remove);
         }
 
+        /* ---------- Music ---------- */
+
+        const isSongStarted = () => Boolean($("song-link").value.trim() || $("song-page").value.trim());
+
+        // The 11 characters that identify a video, from any kind of YouTube link. Null if there are none.
+        function readVideoId(link) {
+            try {
+                const url = new URL(/^https?:/i.test(link) ? link : `https://${link}`);
+                const host = url.hostname.replace(/^(www|m|music)\./, "");
+                let id = null;
+                if (host === "youtu.be") id = url.pathname.split("/")[1];
+                else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+                    id = url.searchParams.get("v") || url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/)?.[1];
+                }
+                return /^[\w-]{11}$/.test(id) ? id : null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        // The Music page needs YouTube to give a title too, and leaves out songs without one
+        async function fetchSongTitle(id) {
+            const address = encodeURIComponent(`https://www.youtube.com/watch?v=${id}`);
+            const res = await fetch(`https://www.youtube.com/oembed?format=json&url=${address}`).catch(() => null);
+            if (!res) throw new Error("YouTube could not be reached");
+            if (!res.ok) throw new Error("YouTube has no public video at that link, or it can't be played on other sites");
+            return (await res.json()).title;
+        }
+
+        async function addSong() {
+            const id = readVideoId($("song-link").value.trim());
+            if (!id) {
+                $("song-link").focus();
+                return setStatus("Enter a YouTube link to one song", true);
+            }
+            const pageText = $("song-page").value.trim();
+            const number = pageText ? Number(pageText) : null;
+            if (pageText && (!/^\d+$/.test(pageText) || number > MAX_PAGE)) {
+                $("song-page").focus();
+                return setStatus(`The page must be a number from 0 to ${MAX_PAGE}, or empty`, true);
+            }
+            if (number !== null && !live[number]?.some(b => b.type === "video")
+                && !await ask(`Page ${number} has no video on the live site, so nobody can unlock this song until you add one. Add the song anyway?`, "Add song")) return;
+
+            const album = Number($("song-album").value);
+            await commitWebsite(async () => {
+                const song = { id, title: await fetchSongTitle(id), album, page: number };
+                await commitData(data => {
+                    data.music ??= {};
+                    const songs = data.music.songs || [];
+                    const index = songs.findIndex(s => s.id === id);
+                    data.music.songs = index < 0 ? [...songs, song] : songs.with(index, song);
+                    return [];
+                }, `Add song: ${song.title}`);
+                $("song-link").value = $("song-page").value = "";
+            }, "Song added. The live site will update shortly.");
+        }
+
+        function createSongRow(song) {
+            const remove = el("button", { type: "button", className: "small danger", textContent: "Remove" });
+            remove.setAttribute("aria-label", `Remove: ${song.title}`);
+            remove.onclick = async () => {
+                if (!await ask(`Remove "${song.title}" from this list? If it is in a YouTube playlist, it stays on the Music page with its original settings.`, "Remove", true)) return;
+                commitWebsite(() => commitData(data => {
+                    if (data.music) data.music.songs = (data.music.songs || []).filter(s => s.id !== song.id);
+                    return [];
+                }, `Remove song: ${song.title}`), "Song removed. The live site will update shortly.");
+            };
+            const unlock = song.page === null ? "Always unlocked" : `Page ${song.page}`;
+            return el("li", {}, el("span", { textContent: song.title }), el("span", { textContent: `DA${song.album}, ${unlock}` }), remove);
+        }
+
+        function toggleComplete() {
+            const isComplete = !music.da2Complete;
+            const word = isComplete ? "complete" : "incomplete";
+            commitWebsite(() => commitData(data => {
+                data.music = { ...data.music, da2Complete: isComplete };
+                return [];
+            }, `Mark the DA2 OST as ${word}`), `The DA2 OST is now marked as ${word}. The live site will update shortly.`);
+        }
+
+        function renderMusic() {
+            $("song-list").replaceChildren(...(music.songs || []).map(createSongRow));
+            $("ost-state").textContent = `Deaxs Adventure 2 OST: ${music.da2Complete ? "Complete" : "Incomplete"}`;
+            $("ost-toggle").textContent = music.da2Complete ? "Mark as incomplete" : "Mark as complete";
+        }
+
         /* ---------- Border art themes ---------- */
 
         const isThemeStarted = () => Boolean(theme.name.trim() || theme.layers.length);
@@ -807,6 +913,7 @@
 
         function renderWebsite() {
             $("news-list").replaceChildren(...news.map(createNewsRow));
+            renderMusic();
             $("theme-list").replaceChildren(createThemeRow(null), ...borders.map(createThemeRow));
             $("theme-name").value = theme.name;
             $("art-cards").replaceChildren(...theme.layers.map(createArtCard));
@@ -994,6 +1101,8 @@
 
         $("news-text").oninput = event => setNewsText(event.target.value);
         $("news-post").onclick = postNews;
+        $("song-add").onclick = addSong;
+        $("ost-toggle").onclick = toggleComplete;
         $("theme-name").oninput = event => { theme.name = event.target.value; showThemeState(); };
         $("theme-preview").onclick = previewTheme;
         $("theme-save").onclick = saveTheme;
@@ -1056,7 +1165,7 @@
         window.addEventListener("dragover", event => event.preventDefault());
         window.addEventListener("drop", event => event.preventDefault());
         window.addEventListener("beforeunload", event => {
-            if (busy || isNewsStarted() || isThemeStarted() || Object.values(drafts).some(isDirty)) event.preventDefault();
+            if (busy || isNewsStarted() || isSongStarted() || isThemeStarted() || Object.values(drafts).some(isDirty)) event.preventDefault();
         });
     </script>
 </body>

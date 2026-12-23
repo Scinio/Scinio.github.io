@@ -68,7 +68,8 @@
     <script src="assets/site.js"></script>
     <script>
         // The songs and all titles come from YouTube, so changes to a playlist show up here by themselves.
-        // To add an album, add its playlist id: the part after "list=" in its address.
+        // Songs added in the admin panel go at the end of their album.
+        // First DEAXS ADVENTURE, then DEAXS ADVENTURE 2. The admin panel relies on this order.
         const PLAYLISTS = ['PLSQGWO_0N4HU', 'PLJ4h32MDb-NA'];
         const PLAYER_HOST = 'https://www.youtube-nocookie.com';
 
@@ -133,10 +134,20 @@
             }
         }
 
-        async function loadAlbum(list) {
-            const [name, ids] = await Promise.all([getTitle(`https://www.youtube.com/playlist?list=${list}`), readPlaylist(list)]);
-            const titles = await Promise.all(ids.map(id => getTitle(`https://www.youtube.com/watch?v=${id}`)));
-            return ids.map((id, i) => ({ id, title: titles[i], album: name || 'Album' })).filter(song => song.title);
+        // number is 1 or 2. music is what the admin panel saved: { songs: [{ id, title, album, page }], da2Complete }
+        async function loadAlbum(list, number, music) {
+            const added = music.songs || [];
+            const [title, listed] = await Promise.all([
+                getTitle(`https://www.youtube.com/playlist?list=${list}`),
+                readPlaylist(list).catch(() => [])
+            ]);
+            let name = title || (number === 1 ? 'DEAXS ADVENTURE OST' : 'DEAXS ADVENTURE 2 OST');
+            if (number === 2 && music.da2Complete) name = name.replace(/incomplete/i, 'COMPLETE');
+            // An added song can also be in a playlist. The album picked in the admin panel decides where it goes.
+            const ids = new Set(listed.filter(id => !added.some(song => song.id === id && song.album !== number)));
+            for (const song of added) if (song.album === number) ids.add(song.id);
+            const songs = await Promise.all([...ids].map(async id => ({ id, title: await getTitle(`https://www.youtube.com/watch?v=${id}`), album: name })));
+            return songs.filter(song => song.title);
         }
 
         /* ---------- The covers ---------- */
@@ -445,8 +456,8 @@
 
         async function startJukebox() {
             try {
-                await loadYouTube();
-                const albums = await Promise.allSettled(PLAYLISTS.map(loadAlbum));
+                const [data] = await Promise.all([siteData, loadYouTube()]);
+                const albums = await Promise.allSettled(PLAYLISTS.map((list, i) => loadAlbum(list, i + 1, data.music || {})));
                 songs = albums.flatMap(album => album.value || []);
                 if (!songs.length) throw new Error('No songs');
             } catch (err) {
