@@ -4389,6 +4389,56 @@
         "type": "image",
         "value": "assets/media/item_1797792283939_557.gif"
       }
+    ],
+    "100": [
+      {
+        "type": "image",
+        "value": "assets/media/item_1798333353152_0_558.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[LUCAS: You wanna take that back yet?|#4F545C|#FDF6E3]\n\n[LUCAS: Because the Voidbullet isn't the only thing I have in my arsenal.|#4F545C|#FDF6E3]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1798333353783_1_559.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: uh hey dumbass im the one who shot the bullet|#7A9946]\n\n[LUCAS: I'm aware.|#4F545C|#FDF6E3]\n\n[LUCAS: That's just what the technique is called.|#4F545C|#FDF6E3]\n\n[LUCAS: Cause I made your bullet void.|#4F545C|#FDF6E3]\n\n[DEFECXS: shouldnt it be called something like uh|#7A9946]\n\n[DEFECXS: i dont know not fucking that?|#7A9946]\n\n[LUCAS: Look, that's what it's fucking called, alright?|#4F545C|#FDF6E3]\n\n[DEFECXS: uh|#7A9946]\n\n[DEFECXS: anyway that gun sure as shit isn't the only thing in my arsenal|#7A9946]\n\n[DEFECXS: i have something thats gonna hurt way fucking worse than that bullet|#7A9946]\n\n[LUCAS: As much as I would love to stick around and test that theory, I have to get back to work.|#4F545C|#FDF6E3]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1798333354419_2_560.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[LUCAS: Just remember.|#4F545C|#FDF6E3]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1798333354985_3_561.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[LUCAS: It's my game you're playing.|#4F545C|#FDF6E3]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1798333356225_4_562.gif"
+      },
+      {
+        "type": "dialogue",
+        "value": "[DEFECXS: damn|#7A9946]\n\n[DEFECXS: i cant get a fucking win today|#7A9946]"
+      },
+      {
+        "type": "image",
+        "value": "assets/media/item_1798333356931_5_563.png"
+      },
+      {
+        "type": "dialogue",
+        "value": "[LITO: No need to be ashamed, defecxs!|#884B2B]\n\n[LITO: Lito is here to help!|#884B2B]\n\n[LITO: You were in need of my assistance, correct?|#884B2B]"
+      }
     ]
   },
   "borders": [
